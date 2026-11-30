@@ -595,7 +595,7 @@ export default function App() {
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav-drawer"
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-slate-300/80 dark:border-slate-700/80 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md text-slate-800 dark:text-slate-200 hover:bg-white/90 dark:hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] cursor-pointer shadow-2xs"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/70 dark:bg-slate-800/70 backdrop-blur-md text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] cursor-pointer shadow-sm"
                 aria-label="Abrir navegación lateral"
               >
                 <Menu className="w-5 h-5" />
@@ -604,34 +604,48 @@ export default function App() {
               <button
                 type="button"
                 onClick={goToMainScreen}
-                className="flex items-center gap-2 font-sans text-base font-bold tracking-tight text-[#183B4E] dark:text-white cursor-pointer rounded-md shrink-0"
+                className="flex items-center gap-2 font-sans text-sm font-bold tracking-tight cursor-pointer rounded-md shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65]"
               >
-                <div className="w-7 h-7 rounded-lg bg-[#287A65] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <div className="w-7 h-7 rounded-lg bg-[#287A65] text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
                   b
                 </div>
-                <span className="font-bold text-[#183B4E] dark:text-white">
-                  biblioSmart
+                <span className="font-bold text-[#183B4E] dark:text-slate-100">
+                  biblioSmart <span className="text-[#287A65] dark:text-[#52d1b2] font-semibold hidden xs:inline">· Estudio IA</span>
                 </span>
               </button>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-slate-300/70 dark:border-slate-700/70 bg-white/60 dark:bg-slate-800/60 text-amber-500 dark:text-amber-400 cursor-pointer"
+                className="min-h-[40px] px-2.5 flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-slate-700/70 bg-white/70 dark:bg-slate-800/70 text-amber-600 dark:text-amber-400 hover:bg-white dark:hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] cursor-pointer"
               >
-                <Sun className={`w-4 h-4 ${theme === 'dark' ? 'rotate-90' : ''}`} />
+                <Sun className={`w-4 h-4 transition-transform duration-500 ${theme === 'dark' ? 'rotate-180' : ''}`} />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 hidden sm:block">
+                  {theme === 'dark' ? 'Oscuro' : 'Claro'}
+                </span>
               </button>
               {!user && (
                 <button
                   type="button"
                   onClick={() => setLoginOpen(true)}
-                  className="min-h-[40px] px-3 rounded-xl bg-[#287A65] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-3 rounded-xl bg-[#287A65] hover:bg-[#1f6352] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] shadow-sm"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>Entrar</span>
+                  <span>Iniciar Sesión</span>
+                </button>
+              )}
+              {user && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="min-h-[40px] px-3 rounded-xl border border-slate-200/90 dark:border-slate-700/70 bg-white/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65]"
+                  aria-label="Cerrar sesión"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:block">Salir</span>
                 </button>
               )}
             </div>

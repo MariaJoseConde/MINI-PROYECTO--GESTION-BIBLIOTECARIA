@@ -12,6 +12,27 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname ?? '.', '.'),
       },
     },
+    build: {
+      // Separar chunks para mejor caché y carga paralela
+      rollupOptions: {
+        output: {
+          // rolldown (Vite 8+) requiere manualChunks como función, no objeto
+          manualChunks: (id: string) => {
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+              return 'vendor-react';
+            }
+            if (id.includes('node_modules/motion')) {
+              return 'vendor-motion';
+            }
+            if (id.includes('node_modules/lucide-react')) {
+              return 'vendor-icons';
+            }
+          },
+        },
+      },
+      // Imágenes menores a 4KB se inlinean como base64
+      assetsInlineLimit: 4096,
+    },
     server: {
       proxy: {
         '/api': {

@@ -640,3 +640,71 @@ html.dark select option {
     break-inside: avoid;
   }
 }
+
+/* ========================================================= */
+/* RESPONSIVE: BREAKPOINT EXTRA-SMALL (xs = 480px)           */
+/* ========================================================= */
+
+/* El breakpoint xs permite mostrar "· Estudio IA" solo en pantallas ≥480px */
+@media (min-width: 480px) {
+  .xs\:inline {
+    display: inline !important;
+  }
+  .xs\:hidden {
+    display: none !important;
+  }
+}
+
+/* ========================================================= */
+/* NAVBAR HEADER MÓVIL: CONTRASTE LIGHT/DARK CORREGIDO       */
+/* ========================================================= */
+
+/* Garantiza que el texto del logo sea legible en AMBOS temas */
+.glass-nav .nav-brand-text {
+  color: #183B4E; /* Azul petróleo — modo claro */
+}
+html.dark .glass-nav .nav-brand-text {
+  color: #f1f5f9; /* Blanco slate — modo oscuro (contraste WCAG AAA) */
+}
+
+/* Botones de acción en el header tienen borde visible en ambos temas */
+.glass-nav button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* ========================================================= */
+/* SCROLL HORIZONTAL PREVENCIÓN (WCAG 1.4.10 Reflow)         */
+/* ========================================================= */
+
+/* Previene scroll horizontal en cualquier contenedor raíz */
+html, body, #root {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* Imágenes y medios siempre fluidos en mobile */
+img, video, iframe, svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Tablas responsive con scroll horizontal accesible */
+table {
+  width: 100%;
+}
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+/* ========================================================= */
+/* MOBILE BOTTOM NAV SAFE AREA (iOS notch / Android gesture) */
+/* ========================================================= */
+
+/* Ya usa env(safe-area-inset-bottom) en el JSX, esto es el fallback CSS */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  nav[aria-label="Navegación rápida móvil"] {
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+}
