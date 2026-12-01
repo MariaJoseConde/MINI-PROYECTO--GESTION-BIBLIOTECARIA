@@ -92,9 +92,26 @@ try {
 
             echo "[APPLY] Aplicando migración: {$filename}... ";
             $sql = file_get_contents($filePath);
-            
-            // Ejecutar sentencias del archivo
-            $pdo->exec($sql);
+
+            // Ejecutar sentencias del archivo (tolerando índice duplicado 1061 en re-ejecución)
+            try {
+                $pdo->exec($sql);
+            } catch (Exception $migEx) {
+                if (str_contains($migEx->getMessage(), '1061') || str_contains($migEx->getMessage(), 'Duplicate key name')) {
+                    foreach (array_filter(array_map('trim', explode(';', $sql))) as $singleStmt) {
+                        if ($singleStmt === '' || str_starts_with($singleStmt, '--')) continue;
+                        try {
+                            $pdo->exec($singleStmt);
+                        } catch (Exception $stmtEx) {
+                            if (!str_contains($stmtEx->getMessage(), '1061') && !str_contains($stmtEx->getMessage(), 'Duplicate key name')) {
+                                throw $stmtEx;
+                            }
+                        }
+                    }
+                } else {
+                    throw $migEx;
+                }
+            }
 
             // Registrar en historial de migraciones
             $desc = "Ejecución de {$filename}";
