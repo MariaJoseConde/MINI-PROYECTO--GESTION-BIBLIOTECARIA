@@ -244,7 +244,77 @@ if ($loanFromResId > 0) {
 if ($loanId > 0) {
     req('DELETE', "{$baseUrl}/prestamos/{$loanId}", null, $adminToken);
 }
-// Nota: al tener reservas con FK RESTRICT al libro/usuario, solo comprobamos respuesta de cancelación en nueva reserva temporal
+
+// ----------------------------------------------------------------------
+// BLOQUE 3: INTEGRACIÓN IA, CONSISTENCIA EN EDICIÓN, SALAS Y USUARIOS
+// ----------------------------------------------------------------------
+echo "\n--- BLOQUE 3: Integración IA, Consistencia, Salas, Usuarios y Cancelación ---\n";
+
+// 3.1 Consistencia de inventario al editar libro con préstamo activo
+$resLoanCons = req('POST', "{$baseUrl}/prestamos", ['id_libro' => $bookId, 'id_usuario' => $lectorId], $adminToken);
+$consLoanId = (int)($resLoanCons['body']['prestamo']['id_prestamo'] ?? 0);
+$resInconsBook = req('PUT', "{$baseUrl}/libros/{$bookId}", [
+    'copias_totales' => 1,
+    'copias_disp' => 1,
+], $adminToken);
+check($resInconsBook['status'] === 422 && ($resInconsBook['body']['code'] ?? '') === 'INCONSISTENT_AVAILABLE_STOCK',
+    "Impide editar copias_disp=1 cuando hay 1 préstamo activo de 1 copia total (HTTP 422)",
+    "Status {$resInconsBook['status']} - " . json_encode($resInconsBook['body']));
+
+// 3.2 Cancelar reserva recién creada mientras libro está prestado
+$resCancelable = req('POST', "{$baseUrl}/reservas", ['id_libro' => $bookId], $lector2Token);
+$cancelResId = (int)($resCancelable['body']['reserva']['id_reserva'] ?? 0);
+$resCancel = req('POST', "{$baseUrl}/reservas/{$cancelResId}/cancelar", null, $lector2Token);
+check($resCancel['status'] === 200 && ($resCancel['body']['estado'] ?? '') === 'CANCELADA',
+    "Cancelación de reserva #{$cancelResId} por su titular (estado CANCELADA)",
+    "Status {$resCancel['status']}");
+
+// 3.3 Eliminar libro con reservas históricas asociadas -> 409 limpio (no 500)
+if ($consLoanId > 0) {
+    req('POST', "{$baseUrl}/prestamos/{$consLoanId}/devolver", [], $adminToken);
+    req('DELETE', "{$baseUrl}/prestamos/{$consLoanId}", null, $adminToken);
+}
+$resDelBookWithRes = req('DELETE', "{$baseUrl}/libros/{$bookId}", null, $adminToken);
+check($resDelBookWithRes['status'] === 409 && ($resDelBookWithRes['body']['code'] ?? '') === 'BOOK_HAS_RESERVATIONS',
+    "Impide eliminar libro con reservas históricas devolviendo HTTP 409 BOOK_HAS_RESERVATIONS",
+    "Status {$resDelBookWithRes['status']}");
+
+// 3.4 Contrato /api/ia/buscar alineado con Frontend (libros, mode, latencyMs)
+$resIaSearch = req('POST', "{$baseUrl}/ia/buscar", ['query' => 'Integración', 'useIa' => true]);
+check($resIaSearch['status'] === 200
+    && isset($resIaSearch['body']['libros']) && is_array($resIaSearch['body']['libros'])
+    && isset($resIaSearch['body']['mode'])
+    && isset($resIaSearch['body']['latencyMs']),
+    "POST /api/ia/buscar devuelve libros, mode y latencyMs compatibles con Frontend");
+
+// 3.5 Endpoint /api/ia/tutor y validación de consulta corta
+$resTutorShort = req('POST', "{$baseUrl}/ia/tutor", ['query' => 'ab', 'id_libro' => $bookId]);
+check($resTutorShort['status'] === 422, "POST /api/ia/tutor rechaza consulta corta (<3 chars) con HTTP 422");
+
+$resTutorOk = req('POST', "{$baseUrl}/ia/tutor", ['query' => 'Tema central de la obra', 'id_libro' => $bookId]);
+check($resTutorOk['status'] === 200 && !empty($resTutorOk['body']['respuesta']['concepto']),
+    "POST /api/ia/tutor responde con análisis estructurado para el libro seleccionado");
+
+// 3.6 Limpieza de caché admin y edición de usuario
+$resClearCache = req('POST', "{$baseUrl}/admin/cache/limpiar", null, $adminToken);
+check($resClearCache['status'] === 200 && ($resClearCache['body']['ok'] ?? false) === true,
+    "POST /api/admin/cache/limpiar ejecutado por ADMIN (HTTP 200)");
+
+$resUpdUser = req('PUT', "{$baseUrl}/usuarios/{$lector2Id}", [
+    'nombre_completo' => "Lector Editado {$uid}",
+    'rol' => 'DOCENTE',
+], $adminToken);
+check($resUpdUser['status'] === 200 && ($resUpdUser['body']['usuario']['rol'] ?? '') === 'DOCENTE',
+    "PUT /api/usuarios/{$lector2Id} actualiza nombre y rol correctamente");
+
+// 3.7 CRUD Salas (crear, editar con validación, eliminar)
+$resSala = req('POST', "{$baseUrl}/salas", ['nombre' => "Sala Int {$uid}", 'capacidad' => 24], $adminToken);
+$salaId = (int)($resSala['body']['sala']['id_sala'] ?? 0);
+$resSalaEdit = req('PUT', "{$baseUrl}/salas/{$salaId}", ['nombre' => "Sala Int Edit {$uid}", 'capacidad' => 45], $adminToken);
+$resSalaDel = req('DELETE', "{$baseUrl}/salas/{$salaId}", null, $adminToken);
+check($resSala['status'] === 201 && $resSalaEdit['status'] === 200 && (int)($resSalaEdit['body']['sala']['capacidad'] ?? 0) === 45 && $resSalaDel['status'] === 200,
+    "CRUD completo de Salas (POST -> PUT -> DELETE) verificado correctamente");
+
 echo "\n======================================================================\n";
 echo sprintf("   RESUMEN PRUEBAS INTEGRACIÓN: %d pasadas, %d fallidas (Total: %d)\n",
     $passed,

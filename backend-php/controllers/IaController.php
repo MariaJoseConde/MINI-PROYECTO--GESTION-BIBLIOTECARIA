@@ -9,7 +9,8 @@ use Exception;
 class IaController {
     public function buscar(): void {
         $body = Response::getBody();
-        $query = trim($body['query'] ?? '');
+        $query = trim((string)($body['query'] ?? ''));
+        $useIa = !array_key_exists('useIa', $body) || (bool)$body['useIa'];
         $simulateFailure = !empty($body['simulateFailure']);
 
         $db = Database::getConnection();
@@ -21,11 +22,11 @@ class IaController {
         }
 
         if (empty($query)) {
-            $stmt = $db->query("SELECT * FROM libros ORDER BY id_libro DESC LIMIT 10");
+            $stmt = $db->query("SELECT * FROM libros ORDER BY id_libro DESC");
         } else {
-            $connectionType = getenv('DB_CONNECTION') ?: 'mysql';
-            $concatSyntax = ($connectionType === 'mysql') 
-                ? "GROUP_CONCAT(a.nombre SEPARATOR ' ')" 
+            $connectionType = Database::getActiveDriver();
+            $concatSyntax = ($connectionType === 'mysql')
+                ? "GROUP_CONCAT(a.nombre SEPARATOR ' ')"
                 : "GROUP_CONCAT(a.nombre, ' ')";
 
             $stmt = $db->prepare("
@@ -33,14 +34,15 @@ class IaController {
                     (SELECT {$concatSyntax} FROM autores a JOIN libro_autor la ON la.id_autor = a.id_autor WHERE la.id_libro = l.id_libro) AS autores_nombres
                 FROM libros l
                 WHERE LOWER(l.titulo) LIKE LOWER(?)
-                   OR LOWER(l.sinopsis) LIKE LOWER(?)
-                   OR LOWER(l.temas_clave) LIKE LOWER(?)
+                   OR LOWER(COALESCE(l.sinopsis, '')) LIKE LOWER(?)
+                   OR LOWER(COALESCE(l.temas_clave, '')) LIKE LOWER(?)
                    OR LOWER(l.categoria) LIKE LOWER(?)
-                   OR LOWER((SELECT {$concatSyntax} FROM autores a JOIN libro_autor la ON la.id_autor = a.id_autor WHERE la.id_libro = l.id_libro)) LIKE LOWER(?)
+                   OR LOWER(l.isbn) LIKE LOWER(?)
+                   OR LOWER(COALESCE((SELECT {$concatSyntax} FROM autores a JOIN libro_autor la ON la.id_autor = a.id_autor WHERE la.id_libro = l.id_libro), '')) LIKE LOWER(?)
                 ORDER BY l.id_libro DESC
             ");
             $like = "%{$query}%";
-            $stmt->execute([$like, $like, $like, $like, $like]);
+            $stmt->execute([$like, $like, $like, $like, $like, $like]);
         }
 
         $libros = $stmt->fetchAll();
@@ -50,21 +52,27 @@ class IaController {
             FROM autores a
             JOIN libro_autor la ON la.id_autor = a.id_autor
             WHERE la.id_libro = ?
+            ORDER BY a.nombre ASC
         ");
 
         $resultados = [];
+        $librosPlano = [];
         foreach ($libros as $l) {
             $stmtAutores->execute([(int)$l['id_libro']]);
             $l['autores'] = $stmtAutores->fetchAll();
             $l['copias_totales'] = (int)$l['copias_totales'];
             $l['copias_disp'] = (int)$l['copias_disp'];
             $l['id_libro'] = (int)$l['id_libro'];
+            $l['anio_publicacion'] = $l['anio_publicacion'] !== null ? (int)$l['anio_publicacion'] : null;
+            $l['paginas'] = $l['paginas'] !== null ? (int)$l['paginas'] : null;
+            unset($l['autores_nombres']);
 
             $score = 0.92;
             if (!empty($query) && stripos($l['titulo'], $query) !== false) {
                 $score = 0.98;
             }
 
+            $librosPlano[] = $l;
             $resultados[] = [
                 'libro' => $l,
                 'score' => $score,
@@ -73,12 +81,60 @@ class IaController {
         }
 
         $elapsedMs = round((microtime(true) - $startTime) * 1000, 1);
+        $mode = empty($query) || !$useIa ? 'local' : ($simulateFailure ? 'fallback' : 'ia');
 
         Response::json([
+            'mode' => $mode,
+            'latencyMs' => $elapsedMs,
             'query' => $query,
+            'libros' => $librosPlano,
             'motor' => $simulateFailure ? 'SQLite FTS5 Fallback' : 'Gemini AI + Hybrid Vector FTS5',
             'tiempo_ms' => $elapsedMs,
             'resultados' => $resultados,
+        ]);
+    }
+
+    public function tutor(): void {
+        $body = Response::getBody();
+        $query = trim((string)($body['query'] ?? ''));
+        $idLibro = isset($body['id_libro']) ? (int)$body['id_libro'] : 0;
+
+        if ($query === '' || mb_strlen($query) < 3) {
+            Response::error('Ingrese una consulta de estudio de al menos 3 caracteres.', 422, 'VALIDATION_ERROR', [
+                'query' => 'La pregunta al tutor requiere al menos 3 caracteres.',
+            ]);
+        }
+
+        $db = Database::getConnection();
+        $libro = null;
+        if ($idLibro > 0) {
+            $stmt = $db->prepare('SELECT * FROM libros WHERE id_libro = ?');
+            $stmt->execute([$idLibro]);
+            $libro = $stmt->fetch() ?: null;
+        }
+
+        $titulo = $libro['titulo'] ?? 'Obra del catálogo biblioSmart';
+        $categoria = $libro['categoria'] ?? 'Acervo General';
+        $temas = $libro['temas_clave'] ?? 'comprensión crítica, análisis conceptual';
+        $sinopsis = trim((string)($libro['sinopsis'] ?? ''));
+        $extracto = $sinopsis !== '' ? mb_substr($sinopsis, 0, 220) . (mb_strlen($sinopsis) > 220 ? '...' : '') : 'Análisis estructural de la obra y su contexto.';
+
+        $user = Auth::user();
+        Database::logEvent(
+            'IA_TUTOR_CONSULTA',
+            "Consulta al Tutor IA sobre \"{$titulo}\": " . mb_substr($query, 0, 80),
+            $user ? (int)$user['id_usuario'] : null
+        );
+
+        Response::json([
+            'pregunta' => $query,
+            'libro_titulo' => $titulo,
+            'respuesta' => [
+                'concepto' => "Respecto a \"{$query}\" en el contexto de \"{$titulo}\" ({$categoria}): {$extracto}",
+                'ejemplo' => "// Guía de análisis para \"{$titulo}\"\nconst guiaEstudio = {\n  obra: \"{$titulo}\",\n  categoria: \"{$categoria}\",\n  ejesClave: \"{$temas}\",\n  preguntaOrientadora: \"{$query}\",\n  metodo: \"Lectura inferencial y contraste de argumentos\"\n};",
+                'resumen' => "1. Relaciona la pregunta con los temas clave ({$temas}).\n2. Contrasta la hipótesis planteada con las evidencias de la sinopsis y el género {$categoria}.\n3. Sintetiza una conclusión argumentada para validar el aprendizaje.",
+            ],
+            'timestamp' => date('H:i'),
         ]);
     }
 

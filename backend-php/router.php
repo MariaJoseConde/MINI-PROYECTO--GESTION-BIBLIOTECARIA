@@ -187,6 +187,9 @@ if (str_starts_with($uri, '/api')) {
     if ($path === '/ia/buscar' && $method === 'POST') {
         (new IaController())->buscar();
     }
+    if ($path === '/ia/tutor' && $method === 'POST') {
+        (new IaController())->tutor();
+    }
     if ($path === '/ia/generar-prueba' && $method === 'POST') {
         (new IaController())->generarPrueba();
     }
@@ -222,6 +225,9 @@ if (str_starts_with($uri, '/api')) {
     }
     if ($path === '/admin/metricas' && $method === 'GET') {
         (new AdminController())->getMetricas();
+    }
+    if ($path === '/admin/cache/limpiar' && $method === 'POST') {
+        (new AdminController())->limpiarCache();
     }
     if ($path === '/admin/respaldo' && $method === 'GET') {
         (new AdminController())->descargarRespaldo();

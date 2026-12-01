@@ -69,17 +69,17 @@ export function registrarPrestamo(
       throw new CirculacionError('El lector especificado no existe en el sistema.', 404, 'USUARIO_NO_ENCONTRADO');
     }
 
-    if (usuario.estado === 'SANCIONADO') {
+    if (usuario.estado === 'SANCIONADO' || usuario.estado === 'INACTIVO') {
       throw new CirculacionError(
-        `El lector ${usuario.nombre_completo} se encuentra en estado SANCIONADO y no puede retirar ejemplares.`,
+        `El lector ${usuario.nombre_completo} se encuentra en estado ${usuario.estado} y no puede retirar ejemplares.`,
         409,
-        'USUARIO_SANCIONADO',
+        'USUARIO_BLOQUEADO',
       );
     }
 
     const moraActiva = db
       .prepare(
-        `SELECT COUNT(*) AS total FROM prestamos WHERE id_usuario = ? AND estado = 'MORA'`,
+        `SELECT COUNT(*) AS total FROM prestamos WHERE id_usuario = ? AND estado = 'MORA' AND fecha_entrega IS NULL`,
       )
       .get(usuarioId) as { total: number };
 
@@ -87,7 +87,35 @@ export function registrarPrestamo(
       throw new CirculacionError(
         'El lector tiene préstamos vencidos en mora pendientes de devolución.',
         409,
-        'USUARIO_EN_MORA',
+        'USUARIO_CON_MORA',
+      );
+    }
+
+    const sameBookLoan = db
+      .prepare(
+        `SELECT COUNT(*) AS total FROM prestamos WHERE id_usuario = ? AND id_libro = ? AND fecha_entrega IS NULL`,
+      )
+      .get(usuarioId, libroId) as { total: number };
+
+    if (sameBookLoan.total > 0) {
+      throw new CirculacionError(
+        `El lector ${usuario.nombre_completo} ya tiene un préstamo vigente de este mismo título.`,
+        409,
+        'DUPLICATE_ACTIVE_LOAN',
+      );
+    }
+
+    const activeLoansCount = db
+      .prepare(
+        `SELECT COUNT(*) AS total FROM prestamos WHERE id_usuario = ? AND fecha_entrega IS NULL`,
+      )
+      .get(usuarioId) as { total: number };
+
+    if (activeLoansCount.total >= 5) {
+      throw new CirculacionError(
+        `El lector ${usuario.nombre_completo} alcanzó el límite máximo de 5 préstamos simultáneos.`,
+        409,
+        'MAX_ACTIVE_LOANS_REACHED',
       );
     }
 
@@ -161,22 +189,26 @@ export function registrarDevolucion(
       throw new CirculacionError('El préstamo especificado no existe.', 404, 'PRESTAMO_NO_ENCONTRADO');
     }
 
-    if (prestamo.estado === 'DEVUELTO') {
+    if (prestamo.fecha_entrega !== null || prestamo.estado === 'DEVUELTO') {
       throw new CirculacionError('Este préstamo ya fue devuelto anteriormente.', 409, 'YA_DEVUELTO');
     }
 
     const fechaEntrega = formatIsoDate(new Date());
     const enMora = fechaEntrega > prestamo.fecha_limite || prestamo.estado === 'MORA';
-    const nuevoEstadoPrestamo = enMora ? 'MORA' : 'DEVUELTO';
+    let diasRetraso = 0;
+    let multaTotal = 0;
+    if (fechaEntrega > prestamo.fecha_limite) {
+      const limMs = new Date(`${prestamo.fecha_limite}T00:00:00`).getTime();
+      const entMs = new Date(`${fechaEntrega}T00:00:00`).getTime();
+      diasRetraso = Math.max(0, Math.round((entMs - limMs) / 86_400_000));
+      multaTotal = diasRetraso * 1500;
+    }
 
-    // Si estaba en MORA y se entrega tarde, la entrega cierra la circulación física pero conserva el registro histórico de mora/devolución:
-    // Según PRD 3.2.4 & 3.2.5: "cambiar el estado del préstamo a DEVUELTO e incrementar en 1 el valor de copias_disp. Si la fecha real de devolución es posterior a fecha_limite, el préstamo pasa a estado MORA y el usuario pasa automáticamente a estado SANCIONADO."
-    // Nota: marcamos fecha_entrega para saber que ya reingresó físicamente, y estado = 'MORA' o 'DEVUELTO' según fecha_limite.
     db.prepare(
       `UPDATE prestamos
-       SET fecha_entrega = ?, estado = ?
+       SET fecha_entrega = ?, estado = 'DEVUELTO', multa_calculada = ?
        WHERE id_prestamo = ?`,
-    ).run(fechaEntrega, nuevoEstadoPrestamo, prestamoId);
+    ).run(fechaEntrega, multaTotal, prestamoId);
 
     const stockUpdate = db
       .prepare(
@@ -190,28 +222,123 @@ export function registrarDevolucion(
       throw new CirculacionError('No se pudo reintegrar el stock del libro.', 500, 'ERROR_STOCK');
     }
 
-    let usuarioSancionado = false;
-    if (enMora) {
-      db.prepare(`UPDATE usuarios SET estado = 'SANCIONADO' WHERE id_usuario = ?`).run(
+    const otherMora = db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM prestamos WHERE id_usuario = ? AND id_prestamo != ? AND estado = 'MORA' AND fecha_entrega IS NULL`,
+      )
+      .get(prestamo.id_usuario, prestamoId) as { c: number };
+
+    if (otherMora.c === 0) {
+      db.prepare(`UPDATE usuarios SET estado = 'ACTIVO' WHERE id_usuario = ? AND estado = 'SANCIONADO'`).run(
         prestamo.id_usuario,
       );
-      usuarioSancionado = true;
+    }
+
+    // Marcar la reserva PENDIENTE más antigua como DISPONIBLE si existe
+    const nextRes = db
+      .prepare(
+        `SELECT id_reserva, id_usuario FROM reservas WHERE id_libro = ? AND estado = 'PENDIENTE' ORDER BY id_reserva ASC LIMIT 1`,
+      )
+      .get(prestamo.id_libro) as { id_reserva: number; id_usuario: number } | undefined;
+
+    if (nextRes) {
+      db.prepare(`UPDATE reservas SET estado = 'DISPONIBLE' WHERE id_reserva = ?`).run(nextRes.id_reserva);
+      logSystemEvent(
+        'RESERVA_DISPONIBLE',
+        `Reserva #${nextRes.id_reserva} pasó a DISPONIBLE tras devolución del préstamo #${prestamoId}.`,
+        nextRes.id_usuario,
+        ipOrigen,
+      );
     }
 
     const updated = getPrestamoConDetalles(prestamoId)!;
 
     logSystemEvent(
       enMora ? 'DEVOLUCION_CON_MORA' : 'DEVOLUCION_REGISTRADA',
-      `Folio #${prestamoId} devuelto el ${fechaEntrega} (límite ${prestamo.fecha_limite}). Estado: ${nuevoEstadoPrestamo}.${enMora ? ' Usuario marcado como SANCIONADO.' : ''}`,
+      `Folio #${prestamoId} devuelto el ${fechaEntrega} (límite ${prestamo.fecha_limite}).`,
       actorId,
       ipOrigen,
     );
 
     return {
+      ok: true,
       prestamo: updated,
       enMora,
-      usuarioSancionado,
+      usuarioSancionado: false,
+      dias_retraso: diasRetraso,
+      multa_total: multaTotal,
     };
+  });
+
+  return tx.immediate();
+}
+
+export function renovarPrestamo(
+  prestamoId: number,
+  user: Usuario,
+  ipOrigen: string | null,
+): Prestamo {
+  const tx = db.transaction(() => {
+    const prestamo = db
+      .prepare('SELECT * FROM prestamos WHERE id_prestamo = ?')
+      .get(prestamoId) as (Prestamo & { renovaciones?: number }) | undefined;
+
+    if (!prestamo) {
+      throw new CirculacionError('Préstamo no encontrado.', 404, 'LOAN_NOT_FOUND');
+    }
+
+    if (user.rol !== 'ADMIN' && prestamo.id_usuario !== user.id_usuario) {
+      throw new CirculacionError('No tiene permisos para renovar este préstamo.', 403, 'FORBIDDEN');
+    }
+
+    if (prestamo.fecha_entrega !== null || prestamo.estado === 'DEVUELTO') {
+      throw new CirculacionError('No se puede renovar un préstamo ya devuelto.', 409, 'LOAN_ALREADY_RETURNED');
+    }
+
+    const hoyStr = formatIsoDate(new Date());
+    if (prestamo.estado === 'MORA' || hoyStr > prestamo.fecha_limite) {
+      throw new CirculacionError('No se puede renovar un préstamo vencido o en mora.', 409, 'LOAN_OVERDUE');
+    }
+
+    const renovacionesActuales = Number(prestamo.renovaciones ?? 0);
+    if (renovacionesActuales >= 2) {
+      throw new CirculacionError(
+        'Se alcanzó el límite máximo de 2 renovaciones para este préstamo.',
+        409,
+        'MAX_RENEWALS_REACHED',
+      );
+    }
+
+    const pendingRes = db
+      .prepare(`SELECT COUNT(*) AS c FROM reservas WHERE id_libro = ? AND estado = 'PENDIENTE'`)
+      .get(prestamo.id_libro) as { c: number };
+
+    if (pendingRes.c > 0) {
+      throw new CirculacionError(
+        'No es posible renovar porque existen reservas pendientes para este libro.',
+        409,
+        'BOOK_HAS_RESERVATIONS',
+      );
+    }
+
+    const [y, m, d] = prestamo.fecha_limite.split('-').map(Number);
+    const nuevaFechaLimite = calcularFechaLimite(new Date(y, m - 1, d), 8);
+    const nuevasRenovaciones = renovacionesActuales + 1;
+
+    db.prepare('UPDATE prestamos SET fecha_limite = ?, renovaciones = ? WHERE id_prestamo = ?').run(
+      nuevaFechaLimite,
+      nuevasRenovaciones,
+      prestamoId,
+    );
+
+    logSystemEvent(
+      'PRESTAMO_RENOVADO',
+      `Préstamo #${prestamoId} renovado (${nuevasRenovaciones}/2). Nueva fecha límite: ${nuevaFechaLimite}.`,
+      user.id_usuario,
+      ipOrigen,
+    );
+
+    return getPrestamoConDetalles(prestamoId)!;
   });
 
   return tx.immediate();

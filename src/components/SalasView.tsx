@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
+  Edit3,
   MapPin,
   Plus,
   Search,
@@ -101,6 +102,7 @@ export const SalasView: React.FC<SalasViewProps> = ({
   const [newSalaNombre, setNewSalaNombre] = useState('');
   const [newSalaDesc, setNewSalaDesc] = useState('');
   const [newSalaCap, setNewSalaCap] = useState(30);
+  const [editingSalaId, setEditingSalaId] = useState<number | null>(null);
   const [savingSala, setSavingSala] = useState(false);
 
   const loadSalas = useCallback(async () => {
@@ -124,29 +126,69 @@ export const SalasView: React.FC<SalasViewProps> = ({
 
   async function handleCreateSala(e: React.FormEvent) {
     e.preventDefault();
-    if (!newSalaNombre.trim()) return;
+    const cleanName = newSalaNombre.trim();
+    const capNum = Number(newSalaCap);
+    if (cleanName.length < 2 || cleanName.length > 120) {
+      onNotify?.('error', 'El nombre de la sala debe tener entre 2 y 120 caracteres.');
+      return;
+    }
+    if (!Number.isInteger(capNum) || capNum < 1 || capNum > 1000) {
+      onNotify?.('error', 'El aforo de la sala debe estar entre 1 y 1000 personas.');
+      return;
+    }
     setSavingSala(true);
     try {
-      const data = await apiClient.post<{ sala?: Sala }>('/api/salas', {
-        nombre: newSalaNombre.trim(),
+      const payload = {
+        nombre: cleanName,
         descripcion: newSalaDesc.trim() || null,
-        capacidad: Number(newSalaCap) || 30,
-      });
-      if (data.sala) {
-        setSalasApi((prev) => [...prev, data.sala!].sort((a, b) => a.nombre.localeCompare(b.nombre)));
-        setNewSalaNombre('');
-        setNewSalaDesc('');
-        setNewSalaCap(30);
-        onNotify?.('success', `Sala "${data.sala.nombre}" registrada.`);
+        capacidad: capNum,
+      };
+      if (editingSalaId) {
+        const data = await apiClient.put<{ sala?: Sala }>(`/api/salas/${editingSalaId}`, payload);
+        if (data.sala) {
+          setSalasApi((prev) =>
+            prev
+              .map((s) => (s.id_sala === editingSalaId ? data.sala! : s))
+              .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+          );
+          setEditingSalaId(null);
+          setNewSalaNombre('');
+          setNewSalaDesc('');
+          setNewSalaCap(30);
+          onNotify?.('success', `Sala "${data.sala.nombre}" actualizada.`);
+        }
+      } else {
+        const data = await apiClient.post<{ sala?: Sala }>('/api/salas', payload);
+        if (data.sala) {
+          setSalasApi((prev) => [...prev, data.sala!].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+          setNewSalaNombre('');
+          setNewSalaDesc('');
+          setNewSalaCap(30);
+          onNotify?.('success', `Sala "${data.sala.nombre}" registrada.`);
+        }
       }
     } catch (err) {
       onNotify?.(
         'error',
-        err instanceof ApiRequestError ? err.message : 'Error al registrar la sala.',
+        err instanceof ApiRequestError ? err.message : 'Error al guardar la sala.',
       );
     } finally {
       setSavingSala(false);
     }
+  }
+
+  function startEditSala(s: Sala) {
+    setEditingSalaId(s.id_sala);
+    setNewSalaNombre(s.nombre);
+    setNewSalaDesc(s.descripcion || '');
+    setNewSalaCap(s.capacidad);
+  }
+
+  function cancelEditSala() {
+    setEditingSalaId(null);
+    setNewSalaNombre('');
+    setNewSalaDesc('');
+    setNewSalaCap(30);
   }
 
   async function handleDeleteSala(sala: Sala) {
@@ -567,11 +609,19 @@ export const SalasView: React.FC<SalasViewProps> = ({
                   </p>
                 </div>
                 {user?.rol === 'ADMIN' && (
-                  <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex justify-end">
+                  <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => startEditSala(s)}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#287A65] dark:text-[#52d1b2] hover:underline cursor-pointer"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                      Editar
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteSala(s)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-700 hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
                       Eliminar
@@ -632,8 +682,17 @@ export const SalasView: React.FC<SalasViewProps> = ({
                 className="btn-primary-pill text-xs py-2 px-3.5 cursor-pointer shrink-0 disabled:opacity-60"
               >
                 <Plus className="w-3.5 h-3.5" />
-                {savingSala ? 'Guardando...' : 'Agregar'}
+                {savingSala ? 'Guardando...' : editingSalaId ? 'Guardar' : 'Agregar'}
               </button>
+              {editingSalaId && (
+                <button
+                  type="button"
+                  onClick={cancelEditSala}
+                  className="btn-outline-pill text-xs py-2 px-3 cursor-pointer shrink-0"
+                >
+                  Cancelar
+                </button>
+              )}
             </div>
           </form>
         )}

@@ -108,4 +108,37 @@ export const apiClient = {
       timeoutMs,
     ),
   del: <T>(url: string, timeoutMs?: number) => requestJson<T>(url, { method: 'DELETE' }, timeoutMs),
+  download: async (url: string, fallbackFilename: string): Promise<void> => {
+    const token = getAuthToken();
+    const res = await fetch(url, {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+    if (!res.ok) {
+      let msg = `Error HTTP ${res.status} al descargar ${url}`;
+      try {
+        const parsed = (await res.json()) as { error?: string; mensaje?: string };
+        if (parsed.error) msg = parsed.error;
+        else if (parsed.mensaje) msg = parsed.mensaje;
+      } catch {
+        // ignore JSON parse failure on binary error body
+      }
+      throw new ApiRequestError(msg, res.status);
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || fallbackFilename;
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(blobUrl);
+  },
 };

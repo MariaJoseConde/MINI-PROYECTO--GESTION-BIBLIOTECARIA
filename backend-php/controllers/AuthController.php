@@ -23,7 +23,19 @@ class AuthController {
         $password = $body['password'] ?? '';
 
         if (empty($doc) || empty($nombre) || empty($email) || empty($password)) {
-            Response::error('Todos los campos son obligatorios: numero_documento, nombre_completo, email y password.', 400, 'VALIDATION_ERROR');
+            Response::error('Todos los campos son obligatorios: numero_documento, nombre_completo, email y password.', 422, 'VALIDATION_ERROR');
+        }
+
+        if (mb_strlen($doc) < 4 || mb_strlen($doc) > 30) {
+            Response::error('El número de documento debe tener entre 4 y 30 caracteres.', 422, 'VALIDATION_ERROR', [
+                'numero_documento' => 'Debe tener entre 4 y 30 caracteres.',
+            ]);
+        }
+
+        if (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 150) {
+            Response::error('El nombre completo debe tener entre 3 y 150 caracteres.', 422, 'VALIDATION_ERROR', [
+                'nombre_completo' => 'Debe tener entre 3 y 150 caracteres.',
+            ]);
         }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {

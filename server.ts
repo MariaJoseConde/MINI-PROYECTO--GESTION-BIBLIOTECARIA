@@ -17,6 +17,8 @@ import { catalogoRouter } from './src/server/routes/catalogoRouter.ts';
 import { circulacionRouter } from './src/server/routes/circulacionRouter.ts';
 import { healthRouter } from './src/server/routes/healthRouter.ts';
 import { iaRouter } from './src/server/routes/iaRouter.ts';
+import { reservasRouter } from './src/server/routes/reservasRouter.ts';
+import { salasRouter } from './src/server/routes/salasRouter.ts';
 
 initDatabase();
 
@@ -71,6 +73,8 @@ app.use('/api', authRouter);
 app.use('/api', catalogoRouter);
 app.use('/api', iaRouter);
 app.use('/api', circulacionRouter);
+app.use('/api', reservasRouter);
+app.use('/api', salasRouter);
 app.use('/api', adminRouter);
 
 // API 404 fallback for unknown /api/* endpoints

@@ -64,11 +64,15 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
   return out;
 }
 
-export function setSessionCookie(res: Response, userId: number) {
-  const token = signPayload({
+export function createSessionToken(userId: number): string {
+  return signPayload({
     uid: userId,
     exp: Date.now() + SESSION_TTL_MS,
   });
+}
+
+export function setSessionCookie(res: Response, userId: number) {
+  const token = createSessionToken(userId);
   const isProd = process.env.NODE_ENV === 'production';
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
@@ -77,6 +81,7 @@ export function setSessionCookie(res: Response, userId: number) {
     maxAge: SESSION_TTL_MS,
     path: '/',
   });
+  return token;
 }
 
 export function clearSessionCookie(res: Response) {
@@ -90,7 +95,18 @@ export function attachSessionUser(
 ) {
   req.user = null;
   const cookies = parseCookies(req.headers.cookie);
-  const rawToken = cookies[COOKIE_NAME];
+  let rawToken = cookies[COOKIE_NAME];
+
+  if (!rawToken) {
+    const authHeader = req.headers.authorization;
+    if (typeof authHeader === 'string') {
+      const match = authHeader.match(/^Bearer\s+(\S+)$/i);
+      if (match) {
+        rawToken = match[1];
+      }
+    }
+  }
+
   if (!rawToken) {
     return next();
   }

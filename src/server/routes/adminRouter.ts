@@ -136,7 +136,142 @@ adminRouter.patch('/usuarios/:id/estado', requireRole('ADMIN'), (req: Authentica
   return res.json({ usuario: updated });
 });
 
-adminRouter.get('/logs', requireRole('ADMIN'), (_req, res) => {
+function handleUpdateUsuario(req: AuthenticatedRequest, res: import('express').Response) {
+  const idUsuario = Number(req.params.id);
+  if (!Number.isInteger(idUsuario) || idUsuario <= 0) {
+    return res.status(400).json({ error: 'Identificador de usuario inválido.' });
+  }
+  const existing = db
+    .prepare('SELECT * FROM usuarios WHERE id_usuario = ?')
+    .get(idUsuario) as (Usuario & { password_hash: string }) | undefined;
+  if (!existing) {
+    return res.status(404).json({ error: 'Usuario no encontrado.', code: 'USER_NOT_FOUND' });
+  }
+
+  const body = (req.body || {}) as {
+    nombre_completo?: string;
+    email?: string;
+    rol?: UserRole;
+    estado?: UserStatus;
+    password?: string;
+  };
+
+  const nombre = body.nombre_completo !== undefined ? body.nombre_completo.trim() : existing.nombre_completo;
+  const email = body.email !== undefined ? body.email.trim().toLowerCase() : existing.email;
+  const rol = body.rol !== undefined ? body.rol : existing.rol;
+  const estado = body.estado !== undefined ? body.estado : existing.estado;
+
+  if (!nombre || nombre.length < 3 || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(422).json({
+      error: 'Nombre completo (mínimo 3 caracteres) y correo válido son obligatorios.',
+      code: 'VALIDATION_ERROR',
+    });
+  }
+  if (!['ADMIN', 'DOCENTE', 'LECTOR'].includes(rol)) {
+    return res.status(422).json({
+      error: 'Rol inválido. Valores permitidos: ADMIN, DOCENTE, LECTOR.',
+      code: 'INVALID_ROLE',
+    });
+  }
+  if (!['ACTIVO', 'SANCIONADO', 'INACTIVO'].includes(estado)) {
+    return res.status(422).json({
+      error: 'Estado inválido. Valores permitidos: ACTIVO, SANCIONADO, INACTIVO.',
+      code: 'INVALID_STATUS',
+    });
+  }
+  if (body.password && body.password.length < 6) {
+    return res.status(422).json({
+      error: 'La nueva contraseña debe tener un mínimo de 6 caracteres.',
+      code: 'PASSWORD_TOO_SHORT',
+    });
+  }
+
+  try {
+    if (body.password) {
+      db.prepare(
+        'UPDATE usuarios SET nombre_completo = ?, email = ?, rol = ?, estado = ?, password_hash = ? WHERE id_usuario = ?',
+      ).run(nombre, email, rol, estado, hashPassword(body.password), idUsuario);
+    } else {
+      db.prepare(
+        'UPDATE usuarios SET nombre_completo = ?, email = ?, rol = ?, estado = ? WHERE id_usuario = ?',
+      ).run(nombre, email, rol, estado, idUsuario);
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('UNIQUE')) {
+      return res.status(409).json({
+        error: `Ya existe otro usuario registrado con el correo '${email}'.`,
+        code: 'EMAIL_ALREADY_EXISTS',
+      });
+    }
+    return res.status(500).json({ error: 'Error al actualizar el usuario.' });
+  }
+
+  logSystemEvent(
+    'USUARIO_ACTUALIZADO',
+    `Usuario actualizado (${rol}): ${nombre} [${estado}].`,
+    req.user?.id_usuario ?? null,
+    getClientIp(req),
+  );
+
+  const updated = db
+    .prepare(
+      `SELECT id_usuario, numero_documento, nombre_completo, email, rol, estado, created_at
+       FROM usuarios WHERE id_usuario = ?`,
+    )
+    .get(idUsuario) as Usuario;
+  return res.json({ usuario: updated });
+}
+
+adminRouter.put('/usuarios/:id', requireRole('ADMIN'), handleUpdateUsuario);
+adminRouter.patch('/usuarios/:id', requireRole('ADMIN'), handleUpdateUsuario);
+
+adminRouter.delete('/usuarios/:id', requireRole('ADMIN'), (req: AuthenticatedRequest, res) => {
+  const idUsuario = Number(req.params.id);
+  if (!Number.isInteger(idUsuario) || idUsuario <= 0) {
+    return res.status(400).json({ error: 'Identificador inválido.' });
+  }
+  if (req.user?.id_usuario === idUsuario) {
+    return res.status(409).json({
+      error: 'No puedes eliminar tu propia cuenta de administrador.',
+      code: 'SELF_DELETE_FORBIDDEN',
+    });
+  }
+  const existing = db
+    .prepare('SELECT id_usuario, nombre_completo FROM usuarios WHERE id_usuario = ?')
+    .get(idUsuario) as { id_usuario: number; nombre_completo: string } | undefined;
+  if (!existing) {
+    return res.status(404).json({ error: 'Usuario no encontrado.', code: 'USER_NOT_FOUND' });
+  }
+  const loansCount = (
+    db.prepare('SELECT COUNT(*) AS c FROM prestamos WHERE id_usuario = ?').get(idUsuario) as { c: number }
+  ).c;
+  if (loansCount > 0) {
+    return res.status(409).json({
+      error: 'No se puede eliminar el usuario porque tiene historial de préstamos asociados en el sistema.',
+      code: 'USER_HAS_LOANS',
+    });
+  }
+  const resCount = (
+    db.prepare('SELECT COUNT(*) AS c FROM reservas WHERE id_usuario = ?').get(idUsuario) as { c: number }
+  ).c;
+  if (resCount > 0) {
+    return res.status(409).json({
+      error: 'No se puede eliminar el usuario porque tiene reservas asociadas en el sistema.',
+      code: 'USER_HAS_RESERVATIONS',
+    });
+  }
+  db.prepare('DELETE FROM usuarios WHERE id_usuario = ?').run(idUsuario);
+  logSystemEvent(
+    'USUARIO_ELIMINADO',
+    `Usuario eliminado: ${existing.nombre_completo} (ID ${idUsuario}).`,
+    req.user?.id_usuario ?? null,
+    getClientIp(req),
+  );
+  return res.json({ ok: true, deleted_id: idUsuario });
+});
+
+function listAuditoriaHandler(_req: AuthenticatedRequest, res: import('express').Response) {
   const logs = db
     .prepare(
       `SELECT l.*, u.nombre_completo AS usuario_nombre
@@ -147,9 +282,12 @@ adminRouter.get('/logs', requireRole('ADMIN'), (_req, res) => {
     )
     .all() as LogSistema[];
   return res.json({ logs });
-});
+}
 
-adminRouter.get('/admin/infraestructura', requireRole('ADMIN'), async (_req, res) => {
+adminRouter.get('/logs', requireRole('ADMIN'), listAuditoriaHandler);
+adminRouter.get('/admin/auditoria', requireRole('ADMIN'), listAuditoriaHandler);
+
+async function getInfraMetricsHandler(_req: AuthenticatedRequest, res: import('express').Response) {
   const mem = process.memoryUsage();
   const api = getApiTelemetry();
   const database = getDatabaseStats();
@@ -179,7 +317,10 @@ adminRouter.get('/admin/infraestructura', requireRole('ADMIN'), async (_req, res
   };
 
   return res.json({ metrics });
-});
+}
+
+adminRouter.get('/admin/infraestructura', requireRole('ADMIN'), getInfraMetricsHandler);
+adminRouter.get('/admin/metricas', requireRole('ADMIN'), getInfraMetricsHandler);
 
 adminRouter.post('/admin/cache/limpiar', requireRole('ADMIN'), (req: AuthenticatedRequest, res) => {
   semanticSearchCache.invalidateAll();

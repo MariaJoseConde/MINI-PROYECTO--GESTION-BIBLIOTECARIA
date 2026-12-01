@@ -251,6 +251,22 @@ export const MostradorView: React.FC<MostradorViewProps> = ({
     }
   }
 
+  async function handleCancelReserva(r: Reserva) {
+    setCompletingReservaId(r.id_reserva);
+    try {
+      await apiClient.post(`/api/reservas/${r.id_reserva}/cancelar`);
+      onNotify('info', `Reserva #${r.id_reserva} cancelada desde mostrador.`);
+      await loadOperationalData();
+    } catch (err) {
+      onNotify(
+        'error',
+        err instanceof ApiRequestError ? err.message : 'Error al cancelar la reserva.',
+      );
+    } finally {
+      setCompletingReservaId(null);
+    }
+  }
+
   function resetLoanForm() {
     setTicketPrestamo(null);
     setSelectedUser(null);
@@ -775,19 +791,30 @@ export const MostradorView: React.FC<MostradorViewProps> = ({
                           )}
                         </td>
                         <td className="py-3 px-4 text-right">
-                          {isDisponible ? (
+                          <div className="inline-flex items-center gap-2 justify-end">
+                            {isDisponible ? (
+                              <button
+                                type="button"
+                                disabled={isCompleting}
+                                onClick={() => handleCompleteReserva(r)}
+                                className="btn-pill text-xs py-1.5 px-3 bg-[#287A65] hover:bg-[#1f6352] text-white font-semibold cursor-pointer shadow-xs disabled:opacity-50"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                                {isCompleting ? 'Entregando...' : 'Entregar y Prestar'}
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-[#535768] italic">En espera</span>
+                            )}
                             <button
                               type="button"
                               disabled={isCompleting}
-                              onClick={() => handleCompleteReserva(r)}
-                              className="btn-pill text-xs py-1.5 px-3 bg-[#287A65] hover:bg-[#1f6352] text-white font-semibold cursor-pointer shadow-xs disabled:opacity-50"
+                              onClick={() => handleCancelReserva(r)}
+                              className="btn-outline-pill text-xs py-1.5 px-2.5 text-rose-700 border-rose-300 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                              {isCompleting ? 'Entregando...' : 'Entregar y Prestar'}
+                              <XCircle className="w-3.5 h-3.5" />
+                              Cancelar
                             </button>
-                          ) : (
-                            <span className="text-[11px] text-[#535768] italic">Sin ejemplar devuelto</span>
-                          )}
+                          </div>
                         </td>
                       </tr>
                     );

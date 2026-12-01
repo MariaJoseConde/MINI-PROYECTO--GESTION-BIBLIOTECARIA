@@ -125,11 +125,11 @@ class CirculacionController {
         $admin = Auth::requireRole('ADMIN');
         $body = Response::getBody();
 
-        $idLibro = (int)($body['id_libro'] ?? 0);
-        $idUsuario = (int)($body['id_usuario'] ?? 0);
+        $idLibro = filter_var($body['id_libro'] ?? 0, FILTER_VALIDATE_INT);
+        $idUsuario = filter_var($body['id_usuario'] ?? 0, FILTER_VALIDATE_INT);
 
-        if ($idLibro <= 0 || $idUsuario <= 0) {
-            Response::error('Debe seleccionar un lector y un libro válidos.', 400);
+        if ($idLibro === false || $idLibro <= 0 || $idUsuario === false || $idUsuario <= 0) {
+            Response::error('Debe seleccionar un lector y un libro válidos.', 422, 'VALIDATION_ERROR');
         }
 
         $db = Database::getConnection();

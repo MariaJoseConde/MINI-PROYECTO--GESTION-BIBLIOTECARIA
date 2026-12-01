@@ -47,8 +47,14 @@ class AdminController {
         $pass = $body['password'] ?? '';
         $rol = trim($body['rol'] ?? 'LECTOR');
 
-        if (empty($doc) || empty($nombre) || empty($email) || strlen($pass) < 6) {
-            Response::error('Todos los campos son obligatorios (contraseña mínimo 6 caracteres).', 422, 'VALIDATION_ERROR');
+        if (empty($doc) || mb_strlen($doc) < 4 || mb_strlen($doc) > 30) {
+            Response::error('El número de documento es obligatorio (entre 4 y 30 caracteres).', 422, 'VALIDATION_ERROR');
+        }
+        if (empty($nombre) || mb_strlen($nombre) < 3 || mb_strlen($nombre) > 150) {
+            Response::error('El nombre completo es obligatorio (entre 3 y 150 caracteres).', 422, 'VALIDATION_ERROR');
+        }
+        if (empty($email) || strlen($pass) < 6) {
+            Response::error('El correo es obligatorio y la contraseña debe tener al menos 6 caracteres.', 422, 'VALIDATION_ERROR');
         }
 
         Validator::validateEmail($email);
@@ -166,11 +172,20 @@ class AdminController {
             Response::error('Usuario no encontrado.', 404, 'USER_NOT_FOUND');
         }
 
-        // Verify no loans associated (relational integrity check)
+        // Verify no loans or active reservations associated (relational integrity check)
         $stmtLoans = $db->prepare("SELECT COUNT(*) FROM prestamos WHERE id_usuario = ?");
         $stmtLoans->execute([$id]);
         if ((int)$stmtLoans->fetchColumn() > 0) {
             Response::error('No se puede eliminar el usuario porque tiene historial de préstamos asociados en el sistema.', 409, 'USER_HAS_LOANS');
+        }
+        try {
+            $stmtRes = $db->prepare("SELECT COUNT(*) FROM reservas WHERE id_usuario = ?");
+            $stmtRes->execute([$id]);
+            if ((int)$stmtRes->fetchColumn() > 0) {
+                Response::error('No se puede eliminar el usuario porque tiene reservas asociadas en el sistema.', 409, 'USER_HAS_RESERVATIONS');
+            }
+        } catch (Exception) {
+            // Tabla reservas puede no existir en entornos legados
         }
 
         try {
@@ -215,6 +230,19 @@ class AdminController {
         Response::json([
             'ok' => true,
             'mensaje' => 'Simulación de fallback completada y registrada en auditoría.',
+        ]);
+    }
+
+    public function limpiarCache(): void {
+        $admin = Auth::requireRole('ADMIN');
+        Database::logEvent(
+            'CACHE_IA_LIMPIADA',
+            'Caché semántica y métricas de consulta reiniciadas por administración.',
+            (int)$admin['id_usuario']
+        );
+        Response::json([
+            'ok' => true,
+            'mensaje' => 'Caché semántica limpiada correctamente.',
         ]);
     }
 

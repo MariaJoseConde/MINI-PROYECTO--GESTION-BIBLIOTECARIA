@@ -46,8 +46,8 @@ class SalasController {
         $capacidadRaw = $body['capacidad'] ?? 30;
         $capacidad = filter_var($capacidadRaw, FILTER_VALIDATE_INT);
 
-        if (empty($nombre)) {
-            Response::error('El nombre de la sala es obligatorio.', 422, 'VALIDATION_ERROR', ['nombre' => 'Campo requerido']);
+        if (empty($nombre) || mb_strlen($nombre) < 2 || mb_strlen($nombre) > 120) {
+            Response::error('El nombre de la sala es obligatorio (entre 2 y 120 caracteres).', 422, 'VALIDATION_ERROR', ['nombre' => 'Campo requerido (2-120 caracteres)']);
         }
         if ($capacidad === false || $capacidad < 1 || $capacidad > 1000) {
             Response::error('La capacidad de la sala debe estar entre 1 y 1000 personas.', 422, 'VALIDATION_ERROR', ['capacidad' => 'Rango permitido: 1 a 1000']);
@@ -89,11 +89,15 @@ class SalasController {
         }
 
         $nombre = trim($body['nombre'] ?? $existing['nombre']);
-        $descripcion = array_key_exists('descripcion', $body) ? ($body['descripcion'] ?: null) : $existing['descripcion'];
-        $capacidad = isset($body['capacidad']) ? max(1, (int)$body['capacidad']) : (int)$existing['capacidad'];
+        $descripcion = array_key_exists('descripcion', $body) ? (trim((string)$body['descripcion']) ?: null) : $existing['descripcion'];
+        $capacidadRaw = array_key_exists('capacidad', $body) ? $body['capacidad'] : $existing['capacidad'];
+        $capacidad = filter_var($capacidadRaw, FILTER_VALIDATE_INT);
 
-        if (empty($nombre)) {
-            Response::error('El nombre de la sala no puede estar vacío.', 422, 'VALIDATION_ERROR');
+        if (empty($nombre) || mb_strlen($nombre) < 2 || mb_strlen($nombre) > 120) {
+            Response::error('El nombre de la sala debe tener entre 2 y 120 caracteres.', 422, 'VALIDATION_ERROR');
+        }
+        if ($capacidad === false || $capacidad < 1 || $capacidad > 1000) {
+            Response::error('La capacidad de la sala debe estar entre 1 y 1000 personas.', 422, 'VALIDATION_ERROR');
         }
 
         try {

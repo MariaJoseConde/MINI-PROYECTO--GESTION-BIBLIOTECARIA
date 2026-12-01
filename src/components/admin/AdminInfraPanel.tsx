@@ -1,5 +1,6 @@
 import React from 'react';
 import { Database, Download, RefreshCw, Server } from 'lucide-react';
+import { apiClient, ApiRequestError } from '../../lib/apiClient.ts';
 import type { InfraestructuraMetrics } from '../../types/sgbi.ts';
 
 interface AdminInfraPanelProps {
@@ -7,6 +8,7 @@ interface AdminInfraPanelProps {
   loading: boolean;
   onRefresh: () => void;
   onClearCache: () => void;
+  onNotify?: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
 export const AdminInfraPanel: React.FC<AdminInfraPanelProps> = ({
@@ -14,7 +16,20 @@ export const AdminInfraPanel: React.FC<AdminInfraPanelProps> = ({
   loading,
   onRefresh,
   onClearCache,
+  onNotify,
 }) => {
+  async function handleDownload(url: string, filename: string) {
+    try {
+      await apiClient.download(url, filename);
+      onNotify?.('success', `Archivo "${filename}" descargado correctamente.`);
+    } catch (err) {
+      onNotify?.(
+        'error',
+        err instanceof ApiRequestError ? err.message : 'No se pudo descargar el archivo.',
+      );
+    }
+  }
+
   return (
     <section className="space-y-6">
       <div className="card-monday bg-[#ffffff] p-6 sm:p-8">
@@ -38,21 +53,22 @@ export const AdminInfraPanel: React.FC<AdminInfraPanelProps> = ({
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Actualizar
             </button>
-            <a
-              href="/api/libros/exportar/csv"
-              download="bibliosmart-catalogo.csv"
+            <button
+              type="button"
+              onClick={() => handleDownload('/api/libros/exportar/csv', 'bibliosmart-catalogo.csv')}
               className="btn-outline-pill text-xs py-2 px-4 cursor-pointer gap-2"
             >
               <Download className="w-3.5 h-3.5" />
               Exportar CSV
-            </a>
-            <a
-              href="/api/admin/respaldo"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownload('/api/admin/respaldo', 'sgbi-respaldo.db')}
               className="btn-primary-pill text-xs py-2 px-4.5 cursor-pointer gap-2 shadow-xs"
             >
               <Database className="w-3.5 h-3.5" />
               Respaldo SQLite (.db)
-            </a>
+            </button>
           </div>
         </div>
 

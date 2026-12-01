@@ -132,12 +132,15 @@ export interface LogSistema {
 }
 
 export interface SearchResponse {
-  mode: 'ia' | 'fallback' | 'local';
+  mode?: 'ia' | 'fallback' | 'local';
   fallbackReason?: string;
   cached?: boolean;
-  latencyMs: number;
+  latencyMs?: number;
+  tiempo_ms?: number;
+  motor?: string;
   query: string;
-  libros: Libro[];
+  libros?: Libro[];
+  resultados?: Array<{ libro: Libro; score: number; justificacion: string }>;
 }
 
 export interface InfraestructuraMetrics {

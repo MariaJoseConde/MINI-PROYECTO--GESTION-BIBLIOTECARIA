@@ -8,6 +8,7 @@ import {
   calcularFechaLimite,
   registrarDevolucion,
   registrarPrestamo,
+  renovarPrestamo,
 } from '../services/circulacionService.ts';
 import type { Prestamo } from '../../types/sgbi.ts';
 
@@ -103,4 +104,41 @@ circulacionRouter.post('/prestamos/:id/devolver', requireRole('ADMIN'), (req: Au
     }
     return res.status(500).json({ error: 'Error transaccional al registrar la devolución.' });
   }
+});
+
+function handleRenovar(req: AuthenticatedRequest, res: import('express').Response) {
+  const prestamoId = Number(req.params.id);
+  if (!Number.isInteger(prestamoId) || prestamoId <= 0) {
+    return res.status(400).json({ error: 'Folio de préstamo inválido.' });
+  }
+  try {
+    const prestamo = renovarPrestamo(prestamoId, req.user!, getClientIp(req));
+    return res.json({ prestamo });
+  } catch (err) {
+    if (err instanceof CirculacionError) {
+      return res.status(err.status).json({ error: err.message, code: err.code });
+    }
+    return res.status(500).json({ error: 'Error al renovar el préstamo.' });
+  }
+}
+
+circulacionRouter.post('/prestamos/:id/renovar', requireAuth, handleRenovar);
+circulacionRouter.patch('/prestamos/:id/renovar', requireAuth, handleRenovar);
+
+circulacionRouter.delete('/prestamos/:id', requireRole('ADMIN'), (req: AuthenticatedRequest, res) => {
+  const prestamoId = Number(req.params.id);
+  if (!Number.isInteger(prestamoId) || prestamoId <= 0) {
+    return res.status(400).json({ error: 'Folio de préstamo inválido.' });
+  }
+  const existing = db.prepare('SELECT * FROM prestamos WHERE id_prestamo = ?').get(prestamoId) as Prestamo | undefined;
+  if (!existing) {
+    return res.status(404).json({ error: 'Préstamo no encontrado.', code: 'LOAN_NOT_FOUND' });
+  }
+  db.transaction(() => {
+    if (!existing.fecha_entrega && (existing.estado === 'ACTIVO' || existing.estado === 'MORA')) {
+      db.prepare('UPDATE libros SET copias_disp = MIN(copias_totales, copias_disp + 1) WHERE id_libro = ?').run(existing.id_libro);
+    }
+    db.prepare('DELETE FROM prestamos WHERE id_prestamo = ?').run(prestamoId);
+  })();
+  return res.json({ ok: true, deleted_id: prestamoId });
 });

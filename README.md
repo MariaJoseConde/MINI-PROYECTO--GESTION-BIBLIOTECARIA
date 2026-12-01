@@ -1,6 +1,6 @@
-# SGBI · Sistema de Gestión Bibliotecaria Inteligente (Sprint 2)
+# biblioSmart · Plataforma Educativa y Sistema de Gestión Bibliotecaria Inteligente
 
-Sistema integral de gestión de bibliotecas desarrollado con arquitectura desacoplada: **Backend RESTful de alto rendimiento en PHP 8.2**, persistencia relacional empresarial en **MySQL 8 (InnoDB)** con respaldo automático y transparente en **SQLite 3**, autenticación mediante **JSON Web Tokens (JWT según RFC 7519)**, control de acceso basado en roles (**RBAC**), documentación interactiva **Swagger UI / OpenAPI 3.0.3** y frontend moderno en **React + Tailwind CSS**.
+Aplicación web **full-stack integrada y responsive** para gestión bibliotecaria y apoyo pedagógico con IA. Cuenta con frontend en **React 19 + TypeScript + Tailwind CSS 4 + Vite 8**, arquitectura dual de backend (**PHP 8.2 RESTful** con MySQL 8 InnoDB y respaldo automático en SQLite WAL, más servidor autónomo **Node.js / Express + SQLite** con paridad completa de rutas), autenticación **JWT (RFC 7519)**, control de acceso basado en roles (**RBAC**), validaciones de entrada/consistencia y documentación interactiva **Swagger UI / OpenAPI 3.0.3**.
 
 ---
 
@@ -10,12 +10,26 @@ Una vez iniciados los servidores, los servicios están disponibles en las siguie
 
 | Servicio / Módulo | URL de Acceso | Descripción |
 | :--- | :--- | :--- |
-| **🎨 Prototipo Web (Frontend)** | [http://localhost:3000](http://localhost:3000) | Interfaz gráfica de usuario en React con tema oscuro/claro y glassmorphism. |
-| **⚙️ Backend API RESTful** | [http://localhost:8000](http://localhost:8000) | Punto de entrada del servidor backend PHP 8.2 (`index.php`). |
+| **🎨 Aplicación Web biblioSmart (Frontend)** | [http://localhost:3000](http://localhost:3000) | Aplicación web completa y responsive (móvil, tablet y escritorio) con tema claro/oscuro, accesibilidad WCAG y consumo total de API REST. |
+| **⚙️ Backend API RESTful (PHP 8.2)** | [http://localhost:8000](http://localhost:8000) | API principal en PHP 8.2 (`index.php`) con MySQL/SQLite, JWT, RBAC y validaciones centralizadas. |
+| **🔄 API Autónoma de Respaldo (Express)** | [http://localhost:3000/api](http://localhost:3000/api) | Gateway y servidor Express (`server.ts`) con paridad completa sobre SQLite WAL si el servidor PHP no está iniciado. |
 | **📖 Documentación Swagger UI** | [http://localhost:8000/api/docs](http://localhost:8000/api/docs) | Explorador interactivo con soporte de autorización Bearer JWT. |
 | **📄 Especificación OpenAPI 3.0** | [http://localhost:8000/api/openapi.json](http://localhost:8000/api/openapi.json) | Esquema estándar en JSON para integración e importación. |
-| **🩺 Health Check & Estado BD** | [http://localhost:8000/api/health](http://localhost:8000/api/health) | Diagnóstico en tiempo real: versión de PHP y motor activo (`mysql` o `sqlite`). |
+| **🩺 Health Check & Estado BD** | [http://localhost:8000/api/health](http://localhost:8000/api/health) | Diagnóstico en tiempo real: versión de PHP/Node y motor activo (`mysql` o `sqlite`). |
 | **📮 Colección Postman v2.1** | `docs/SGBI_Sprint2_Postman_Collection.json` | Colección lista para importar en Postman con tokens autogestionados. |
+| **📘 Informes Técnicos (.docx)** | `docs/biblioSmart_Aplicacion_Integrada.docx` | Documentación detallada de integración, optimización responsive/rendimiento y sprints. |
+
+---
+
+## ✨ Funcionalidades Principales de la Aplicación Actual
+
+- **Catálogo Inteligente y Búsqueda Semántica (`/api/ia/buscar`)**: Exploración por colecciones CDU, filtros de disponibilidad, ordenamiento y búsqueda híbrida con IA / SQLite FTS5.
+- **Ficha Bibliográfica y Reservas (`/api/libros/:id`, `/api/reservas`)**: Detalle completo de obra, disponibilidad en sala, reserva automática para libros agotados (0 copias) y evaluación de lectura.
+- **Práctica y Tutoría Pedagógica IA (`/api/pruebas`, `/api/ia/generar-prueba`, `/api/ia/tutor`)**: Cuestionarios interactivos con retroalimentación inmediata, impresión en modo estudiante/clave docente y consultas al Tutor IA conectadas al backend.
+- **Circulación, Renovaciones y Mostrador (`/api/prestamos`, `/api/reservas`)**: Registro transaccional de préstamos (+8 días hábiles), devoluciones con cálculo de mora y activación automática de reservas en cola, renovación en línea (hasta 2 veces) y gestión de cola de reservas desde mostrador (entregar o cancelar).
+- **Salas y Pasillos (`/api/salas`)**: Mapa interactivo de salas y directorio físico sincronizado con API (creación, edición y eliminación para administradores).
+- **Panel de Administración Completo (`/api/usuarios`, `/api/categorias`, `/api/admin/*`)**: CRUD completo de libros, autores, categorías (con edición y eliminación segura), usuarios RBAC (crear, editar rol/estado, sancionar/reactivar, eliminar), monitoreo de infraestructura, limpieza de caché semántica (`/api/admin/cache/limpiar`), exportación CSV, respaldo SQLite (`.db`) descargable con JWT y auditoría de eventos.
+- **Rendimiento y Diseño Responsive**: Carga asíncrona de fuentes, separación de chunks (`vendor-react`, `vendor-motion`, `vendor-icons`), barra de navegación inferior para móvil con `safe-area` y contraste optimizado para tema claro y oscuro.
 
 ---
 
@@ -23,119 +37,89 @@ Una vez iniciados los servidores, los servicios están disponibles en las siguie
 
 | Rol | Correo Electrónico | Contraseña por Defecto | Permisos / Alcance |
 | :--- | :--- | :--- | :--- |
-| **ADMIN (Bibliotecario)** | `admin@sgbi.edu` | `sgbi2026` | Control total: gestión de libros, autores, usuarios, préstamos y métricas. |
-| **DOCENTE** | `docente@sgbi.edu` | `sgbi2026` | Consulta de catálogo y generación de pruebas de comprensión lectora. |
-| **LECTOR (Estudiante)** | `lector@sgbi.edu` | `sgbi2026` | Consulta de catálogo, solicitud y seguimiento de sus préstamos personales. |
+| **ADMIN (Bibliotecario)** | `admin@sgbi.edu` | `sgbi2026` | Control total: mostrador, reservas, inventario CRUD, categorías, salas, usuarios, infraestructura y auditoría. |
+| **DOCENTE** | `docente@sgbi.edu` | `sgbi2026` | Consulta de catálogo, generación/gestión de pruebas de comprensión lectora y tutoría IA. |
+| **LECTOR (Estudiante)** | `lector@sgbi.edu` | `sgbi2026` | Catálogo, reservas de libros agotados, seguimiento, cancelación de reservas y renovación de préstamos. |
+| **LECTOR (Mora Demo)** | `mateo.mora@sgbi.edu` | `sgbi2026` | Perfil bloqueado para probar restricciones de mora activa en mostrador y reservas. |
 
 ---
 
 ## 🛠️ Requisitos del Sistema e Instalación
 
 ### Requisitos Previos
-1. **PHP 8.2 o superior** con las siguientes extensiones habilitadas en `php.ini`:
-   - `pdo`, `pdo_mysql`, `pdo_sqlite`, `openssl`, `json`, `session`, `mbstring`, `filter`.
-   - *(En XAMPP estas extensiones vienen activas de forma predeterminada).*
-2. **MySQL 8.0+ / MariaDB** (opcional, incluido en XAMPP en el puerto 3306). Si MySQL está detenido, el sistema activa automáticamente el respaldo SQLite sin detener la operación.
-3. **Node.js LTS v20+ / v24+** (requerido únicamente para la interfaz gráfica React).
+1. **PHP 8.2 o superior** con extensiones `pdo`, `pdo_mysql`, `pdo_sqlite`, `openssl`, `json`, `session`, `mbstring`, `filter` (incluidas por defecto en XAMPP).
+2. **MySQL 8.0+ / MariaDB** (opcional en puerto `3306`; si está detenido, la aplicación conmuta automáticamente a SQLite WAL en `data/sgbi.db`).
+3. **Node.js LTS v20+ / v24+**.
 
-### Configuración de Variables de Entorno
-Copia el archivo `.env.example` a `.env`:
+### Instalación y Variables de Entorno
 ```powershell
+npm install
 cp .env.example .env
-```
-Contenido recomendado de `.env`:
-```ini
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sgbi
-DB_USERNAME=root
-DB_PASSWORD=
-DB_PATH="./data/sgbi.db"
-JWT_SECRET="sgbi_jwt_secret_key_sprint2_2026_super_secure"
-JWT_EXPIRATION=86400
 ```
 
 ---
 
 ## ⚡ Instrucciones de Inicio Rápido
 
-### 1. Iniciar el Backend PHP (Puerto 8000)
-#### Opción A (Un solo clic en Windows):
-Haz doble clic en el archivo:
-👉 **`iniciar_servidor_php.bat`**
-
-Este script se encarga automáticamente de:
-- Detectar la instalación de PHP (en `C:\xampp\php` o `%PATH%`).
-- Comprobar las extensiones necesarias (`pdo_mysql`, `pdo_sqlite`, `openssl`).
-- Ejecutar las migraciones pendientes sin borrar registros existentes.
-- Iniciar el servidor escuchando en `0.0.0.0:8000` (resolviendo de raíz el error `ERR_CONNECTION_REFUSED`).
-
-#### Opción B (Desde la terminal PowerShell):
+### Opción 1: Modo Completo (Backend PHP 8.2 + Frontend React)
+1. **Iniciar Backend PHP (Puerto 8000)** (doble clic en `iniciar_servidor_php.bat` o en terminal):
 ```powershell
-# 1. Ejecutar migraciones
 & "C:\xampp\php\php.exe" backend-php/migrate.php
-
-# 2. Iniciar servidor web PHP
 & "C:\xampp\php\php.exe" -S 0.0.0.0:8000 index.php
 ```
-
-### 2. Iniciar el Frontend React (Puerto 3000)
+2. **Iniciar Frontend + Gateway (Puerto 3000)**:
 ```powershell
-# En otra terminal:
 npm run dev
-# o hacer doble clic en iniciar_servidor.bat
+```
+
+### Opción 2: Modo Autónomo Node/Express + SQLite (Sin PHP)
+Si el puerto `8000` no está activo, `server.ts` atiende automáticamente todas las rutas `/api/*` con SQLite WAL:
+```powershell
+npm run dev
 ```
 
 ---
 
-## 🧪 Ejecución de Pruebas Automatizadas
+## 🧪 Verificación, Build y Pruebas de Integración
 
-El proyecto incluye dos suites completas de verificación:
-
-### 1. Pruebas Unitarias y de Integración (51 verificaciones):
-Verifica el esquema de base de datos relacional, firma y validación JWT, RBAC, operaciones CRUD y serialización OpenAPI:
 ```powershell
+# 1. Verificación de tipos TypeScript y compilación de producción
+npx tsc --noEmit
+npm run build
+
+# 2. Pruebas unitarias y de esquema Backend PHP (51 verificaciones)
 & "C:\xampp\php\php.exe" backend-php/test_sprint2.php
-```
-*Resultado esperado: `51 pasadas, 0 fallidas (100% éxito)`.*
 
-### 2. Pruebas HTTP End-to-End en Vivo (12 escenarios):
-Ejecuta peticiones HTTP reales contra el servidor local activo:
-```powershell
+# 3. Pruebas HTTP en vivo y de integración Sprint 3 contra servidor PHP activo (12 + 29 verificaciones)
 & "C:\xampp\php\php.exe" backend-php/test_http_endpoints.php 8000
+& "C:\xampp\php\php.exe" backend-php/test_integracion_sprint3.php 8000
+
+# 4. Pruebas de integración end-to-end contra servidor autónomo Express + SQLite (21 verificaciones)
+node scripts/test_integration_express.mjs
 ```
-*Resultado esperado: `TODAS LAS 12 PRUEBAS HTTP EN VIVO SE COMPLETARON CON ÉXITO`.*
 
 ---
 
-## 🛡️ Solución al Error `ERR_CONNECTION_REFUSED`
+## 📁 Estructura del Proyecto
 
-Si al intentar ingresar a `http://localhost:8000` en Google Chrome aparece `ERR_CONNECTION_REFUSED`, la causa principal es:
-1. **El proceso de PHP no se encontraba en ejecución:** El servidor integrado de PHP solo responde mientras su proceso de consola permanezca abierto.
-2. **Resolución de Host IPv4 vs IPv6:** En Windows, Chrome resuelve `localhost` a `::1` (IPv6). Si el servidor PHP se vincula exclusivamente a `127.0.0.1`, las conexiones IPv6 son rechazadas.
-3. **Solución Implementada:** Se corrigió `iniciar_servidor_php.bat` para vincular a `0.0.0.0:8000`, atendiendo tanto peticiones IPv4 (`127.0.0.1`), IPv6 (`::1`) como nombres de dominio locales (`localhost`).
-
----
-
-## 📁 Estructura del Backend
-
-```
-backend-php/
-├── config/
-│   ├── Database.php      # Conexión dual MySQL (InnoDB) con fallback resiliente a SQLite
-│   ├── Jwt.php           # Implementación RFC 7519 HMAC-SHA256 (HS256)
-│   ├── Auth.php          # Middleware de autenticación Bearer JWT y control de sesiones
-│   └── Response.php      # Serializador de respuestas JSON unificadas, CORS y cabeceras
-├── controllers/
-│   ├── AuthController.php        # Registro, login con JWT, logout e identidad me
-│   ├── CatalogoController.php    # CRUD completo de libros, autores, categorías
-│   ├── CirculacionController.php # Préstamos, control de inventario y devoluciones con mora
-│   ├── AdminController.php       # CRUD de usuarios, métricas de base de datos y auditoría
-│   ├── SalasController.php       # CRUD de áreas físicas y salas de lectura
-│   ├── HealthController.php      # Health check y estado del motor de base de datos
-│   └── DocsController.php        # OpenAPI 3.0.3 y servidor Swagger UI interactivo
-├── migrate.php           # Script idempotente de migración y control de esquema
-├── test_sprint2.php      # Suite de pruebas automatizadas (51 pruebas)
-└── test_http_endpoints.php # Suite de pruebas HTTP en vivo (12 flujos)
+```text
+├── index.php                       # Punto de entrada PHP (enrutador central)
+├── server.ts                       # Gateway Express + proxy a PHP + fallback API SQLite + Vite
+├── src/
+│   ├── App.tsx                     # Enrutamiento SPA, tema claro/oscuro, navegación desktop/móvil
+│   ├── components/                 # CatalogoView, EvaluacionesView, SalasView, MostradorView, MisPrestamosView, AdminView, modales
+│   ├── lib/apiClient.ts            # Cliente HTTP unificado con JWT Bearer, cookies y descargas Blob
+│   └── server/                     # Backend autónomo Express (auth, db, middleware, routes, services)
+├── backend-php/
+│   ├── config/                     # Auth.php, Database.php, Jwt.php, Response.php, Validator.php
+│   ├── controllers/                # Auth, Catalogo, Circulacion, Reserva, Admin, Ia, Salas, Health, Docs
+│   ├── migrate.php                 # Migración idempotente MySQL / SQLite
+│   ├── router.php                  # Enrutador RESTful /api/* y /api/v1/*
+│   ├── test_sprint2.php            # Suite unitaria/backend (51 pruebas)
+│   ├── test_http_endpoints.php     # Suite HTTP en vivo (12 pruebas)
+│   └── test_integracion_sprint3.php # Suite integración validaciones/reservas/IA (29 pruebas)
+├── scripts/
+│   ├── test_integration_express.mjs # Suite integración Express + SQLite (21 pruebas)
+│   └── generate_*_docx.mjs         # Generadores de informes Word (.docx)
+└── docs/                           # Documentación OpenAPI, Postman e informes técnicos (.md / .docx)
 ```

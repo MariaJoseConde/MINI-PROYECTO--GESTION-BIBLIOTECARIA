@@ -234,6 +234,26 @@ class CatalogoController {
         $isbn = $validated['isbn'];
         $titulo = $validated['titulo'];
 
+        // Consistencia de inventario frente a préstamos activos sin devolver
+        $stmtActive = $db->prepare('SELECT COUNT(*) FROM prestamos WHERE id_libro = ? AND fecha_entrega IS NULL');
+        $stmtActive->execute([$id]);
+        $activeLoans = (int)$stmtActive->fetchColumn();
+        if ($validated['copias_totales'] < $activeLoans) {
+            Response::error(
+                "No puede establecer {$validated['copias_totales']} copias totales porque existen {$activeLoans} préstamo(s) activo(s) sin devolver.",
+                422,
+                'STOCK_BELOW_ACTIVE_LOANS'
+            );
+        }
+        $maxDisp = $validated['copias_totales'] - $activeLoans;
+        if ($validated['copias_disp'] > $maxDisp) {
+            Response::error(
+                "Inconsistencia de inventario: con {$activeLoans} préstamo(s) activo(s) y {$validated['copias_totales']} copia(s) totales, el máximo disponible permitido es {$maxDisp}.",
+                422,
+                'INCONSISTENT_AVAILABLE_STOCK'
+            );
+        }
+
         // Verificar unicidad de ISBN frente a otros libros
         if ($isbn !== $existing['isbn']) {
             $stmtIsbn = $db->prepare('SELECT id_libro FROM libros WHERE isbn = ? AND id_libro != ?');
@@ -329,6 +349,16 @@ class CatalogoController {
             Response::error('No se puede eliminar el libro porque cuenta con un historial de préstamos asociado en el sistema.', 409, 'BOOK_HAS_LOANS');
         }
 
+        try {
+            $stmtRes = $db->prepare("SELECT COUNT(*) FROM reservas WHERE id_libro = ?");
+            $stmtRes->execute([$id]);
+            if ((int)$stmtRes->fetchColumn() > 0) {
+                Response::error('No se puede eliminar el libro porque tiene reservas asociadas en el sistema.', 409, 'BOOK_HAS_RESERVATIONS');
+            }
+        } catch (Exception) {
+            // Tabla reservas puede no existir en entornos legados
+        }
+
         $db->beginTransaction();
         try {
             $db->prepare('DELETE FROM libro_autor WHERE id_libro = ?')->execute([$id]);
@@ -421,8 +451,8 @@ class CatalogoController {
         $publico = trim($body['publico_recomendado'] ?? 'Público general');
         $enfoque = trim($body['enfoque_lector'] ?? 'Lectura integral');
 
-        if (empty($nombre) || strlen($descripcion) < 5) {
-            Response::error('Nombre y descripción (mínimo 5 caracteres) requeridos.', 400);
+        if (empty($nombre) || mb_strlen($nombre) < 2 || mb_strlen($nombre) > 100 || mb_strlen($descripcion) < 5) {
+            Response::error('El nombre (2-100 caracteres) y la descripción (mínimo 5 caracteres) son obligatorios.', 422, 'VALIDATION_ERROR');
         }
 
         $db = Database::getConnection();
@@ -561,8 +591,8 @@ class CatalogoController {
         $nombre = trim($body['nombre'] ?? $existing['nombre']);
         $nacionalidad = array_key_exists('nacionalidad', $body) ? ($body['nacionalidad'] ?: null) : $existing['nacionalidad'];
 
-        if (empty($nombre)) {
-            Response::error('El nombre del autor no puede estar vacío.', 422, 'VALIDATION_ERROR');
+        if (empty($nombre) || mb_strlen($nombre) < 2 || mb_strlen($nombre) > 150) {
+            Response::error('El nombre del autor es obligatorio (entre 2 y 150 caracteres).', 422, 'VALIDATION_ERROR');
         }
 
         $db->prepare('UPDATE autores SET nombre = ?, nacionalidad = ? WHERE id_autor = ?')->execute([$nombre, $nacionalidad, $id]);
@@ -603,8 +633,8 @@ class CatalogoController {
         $nombre = trim($body['nombre'] ?? '');
         $nacionalidad = trim($body['nacionalidad'] ?? '') ?: null;
 
-        if (empty($nombre)) {
-            Response::error('El nombre del autor es obligatorio.', 400);
+        if (empty($nombre) || mb_strlen($nombre) < 2 || mb_strlen($nombre) > 150) {
+            Response::error('El nombre del autor es obligatorio (entre 2 y 150 caracteres).', 422, 'VALIDATION_ERROR');
         }
 
         $db = Database::getConnection();

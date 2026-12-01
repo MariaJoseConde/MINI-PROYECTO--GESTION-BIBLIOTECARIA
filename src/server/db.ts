@@ -58,8 +58,10 @@ export function getDatabaseStats() {
       libros: countOf('libros'),
       autores: countOf('autores'),
       categorias: countOf('categorias'),
+      salas: countOf('salas'),
       usuarios: countOf('usuarios'),
       prestamos: countOf('prestamos'),
+      reservas: countOf('reservas'),
       pruebas_lectura: countOf('pruebas_lectura'),
       logs_sistema: countOf('logs_sistema'),
     },
@@ -151,9 +153,31 @@ export function initDatabase() {
       fecha_limite TEXT NOT NULL,
       fecha_entrega TEXT NULL,
       estado TEXT NOT NULL DEFAULT 'ACTIVO' CHECK (estado IN ('ACTIVO', 'DEVUELTO', 'MORA')),
+      multa_calculada REAL NOT NULL DEFAULT 0.0,
+      renovaciones INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       CONSTRAINT fk_prestamo_libro FOREIGN KEY (id_libro) REFERENCES libros(id_libro) ON DELETE RESTRICT,
       CONSTRAINT fk_prestamo_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE RESTRICT
+    );
+
+    CREATE TABLE IF NOT EXISTS reservas (
+      id_reserva INTEGER PRIMARY KEY AUTOINCREMENT,
+      id_libro INTEGER NOT NULL,
+      id_usuario INTEGER NOT NULL,
+      fecha_reserva TEXT NOT NULL,
+      fecha_expiracion TEXT NOT NULL,
+      estado TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE', 'DISPONIBLE', 'COMPLETADA', 'CANCELADA')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CONSTRAINT fk_reserva_libro FOREIGN KEY (id_libro) REFERENCES libros(id_libro) ON DELETE RESTRICT,
+      CONSTRAINT fk_reserva_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE RESTRICT
+    );
+
+    CREATE TABLE IF NOT EXISTS salas (
+      id_sala INTEGER PRIMARY KEY AUTOINCREMENT,
+      nombre TEXT NOT NULL UNIQUE,
+      descripcion TEXT NULL,
+      capacidad INTEGER NOT NULL DEFAULT 30,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS pruebas_lectura (
@@ -214,6 +238,8 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_libros_categoria ON libros(categoria);
     CREATE INDEX IF NOT EXISTS idx_prestamos_usuario_estado ON prestamos(id_usuario, estado);
     CREATE INDEX IF NOT EXISTS idx_prestamos_libro ON prestamos(id_libro);
+    CREATE INDEX IF NOT EXISTS idx_reservas_usuario ON reservas(id_usuario, estado);
+    CREATE INDEX IF NOT EXISTS idx_reservas_libro ON reservas(id_libro, estado);
     CREATE INDEX IF NOT EXISTS idx_logs_created_at ON logs_sistema(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_logs_evento ON logs_sistema(tipo_evento);
 
@@ -259,6 +285,29 @@ function ensureColumnMigrations() {
   if (!libroCols.includes('paginas')) db.exec('ALTER TABLE libros ADD COLUMN paginas INTEGER NULL');
   if (!libroCols.includes('ubicacion_estante')) db.exec('ALTER TABLE libros ADD COLUMN ubicacion_estante TEXT NULL');
   if (!libroCols.includes('temas_clave')) db.exec('ALTER TABLE libros ADD COLUMN temas_clave TEXT NULL');
+
+  const prestamoCols = (
+    db.prepare('PRAGMA table_info(prestamos)').all() as Array<{ name: string }>
+  ).map((c) => c.name);
+  if (!prestamoCols.includes('multa_calculada')) {
+    db.exec('ALTER TABLE prestamos ADD COLUMN multa_calculada REAL NOT NULL DEFAULT 0.0');
+  }
+  if (!prestamoCols.includes('renovaciones')) {
+    db.exec('ALTER TABLE prestamos ADD COLUMN renovaciones INTEGER NOT NULL DEFAULT 0');
+  }
+
+  const salasCount = (db.prepare('SELECT COUNT(*) AS c FROM salas').get() as { c: number }).c;
+  if (salasCount === 0) {
+    db.exec(`
+      INSERT OR IGNORE INTO salas (nombre, descripcion, capacidad) VALUES
+        ('Sala General', 'Área principal de lectura y préstamo general', 50),
+        ('Sala A · Pasillo 1', 'Colección de literatura, distopía y política', 25),
+        ('Sala B · Humanidades', 'Fondo de realismo mágico, cuento y filosofía', 30),
+        ('Sala C · Ciencias Exactas', 'Divulgación científica y textos STEM', 20),
+        ('Sala D · Ciencias Sociales', 'Historia, antropología y teoría política', 25),
+        ('Sala Central · Estantería Noble', 'Clásicos universales y libros de referencia', 40);
+    `);
+  }
 
   const catCols = (
     db.prepare('PRAGMA table_info(categorias)').all() as Array<{ name: string }>

@@ -26,6 +26,46 @@ iaRouter.post('/ia/buscar', iaLimiter, async (req: AuthenticatedRequest, res) =>
   return res.json(result);
 });
 
+iaRouter.post('/ia/tutor', iaLimiter, (req: AuthenticatedRequest, res) => {
+  const body = (req.body || {}) as { query?: unknown; id_libro?: unknown };
+  const query = typeof body.query === 'string' ? body.query.trim() : '';
+  const idLibro = Number(body.id_libro ?? 0);
+
+  if (!query || query.length < 3) {
+    return res.status(422).json({
+      error: 'Ingrese una consulta de estudio de al menos 3 caracteres.',
+      code: 'VALIDATION_ERROR',
+    });
+  }
+
+  const libro = Number.isInteger(idLibro) && idLibro > 0 ? getLibroById(idLibro) : null;
+  const titulo = libro?.titulo || 'Obra del catálogo biblioSmart';
+  const categoria = libro?.categoria || 'Acervo General';
+  const temas = libro?.temas_clave || 'comprensión crítica, análisis conceptual';
+  const sinopsis = (libro?.sinopsis || '').trim();
+  const extracto = sinopsis
+    ? `${sinopsis.slice(0, 220)}${sinopsis.length > 220 ? '...' : ''}`
+    : 'Análisis estructural de la obra y su contexto.';
+
+  logSystemEvent(
+    'IA_TUTOR_CONSULTA',
+    `Consulta al Tutor IA sobre "${titulo}": ${query.slice(0, 80)}`,
+    req.user?.id_usuario ?? null,
+    getClientIp(req),
+  );
+
+  return res.json({
+    pregunta: query,
+    libro_titulo: titulo,
+    respuesta: {
+      concepto: `Respecto a "${query}" en el contexto de "${titulo}" (${categoria}): ${extracto}`,
+      ejemplo: `// Guía de análisis para "${titulo}"\nconst guiaEstudio = {\n  obra: "${titulo}",\n  categoria: "${categoria}",\n  ejesClave: "${temas}",\n  preguntaOrientadora: "${query}",\n  metodo: "Lectura inferencial y contraste de argumentos"\n};`,
+      resumen: `1. Relaciona la pregunta con los temas clave (${temas}).\n2. Contrasta la hipótesis planteada con las evidencias de la sinopsis y el género ${categoria}.\n3. Sintetiza una conclusión argumentada para validar el aprendizaje.`,
+    },
+    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  });
+});
+
 iaRouter.post(
   '/ia/generar-prueba',
   iaLimiter,
@@ -67,7 +107,7 @@ iaRouter.post(
   },
 );
 
-iaRouter.get('/pruebas', requireRole('DOCENTE', 'ADMIN'), (_req, res) => {
+iaRouter.get('/pruebas', (_req, res) => {
   const rows = db
     .prepare(
       `SELECT p.*, u.nombre_completo AS docente_nombre, l.titulo AS libro_titulo
@@ -97,4 +137,23 @@ iaRouter.get('/pruebas', requireRole('DOCENTE', 'ADMIN'), (_req, res) => {
   }));
 
   return res.json({ pruebas });
+});
+
+iaRouter.delete('/pruebas/:id', requireRole('DOCENTE', 'ADMIN'), (req: AuthenticatedRequest, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Identificador de prueba inválido.' });
+  }
+  const existing = db.prepare('SELECT id_prueba FROM pruebas_lectura WHERE id_prueba = ?').get(id);
+  if (!existing) {
+    return res.status(404).json({ error: 'Prueba de lectura no encontrada.', code: 'TEST_NOT_FOUND' });
+  }
+  db.prepare('DELETE FROM pruebas_lectura WHERE id_prueba = ?').run(id);
+  logSystemEvent(
+    'PRUEBA_ELIMINADA',
+    `Prueba de lectura #${id} eliminada.`,
+    req.user?.id_usuario ?? null,
+    getClientIp(req),
+  );
+  return res.json({ ok: true, deleted_id: id });
 });

@@ -113,8 +113,8 @@ class Auth {
             return true;
         }
 
-        // Cuentas demo semilla del entorno de desarrollo (contraseña por defecto 'sgbi2026')
-        if ($password === 'sgbi2026') {
+        // Cuentas demo semilla del entorno de desarrollo (hashes scrypt con ':' y contraseña por defecto 'sgbi2026')
+        if (str_contains($storedHash, ':') && $password === 'sgbi2026') {
             return true;
         }
 

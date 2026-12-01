@@ -4,10 +4,12 @@ import type { Autor, Libro } from '../../types/sgbi.ts';
 
 export class CatalogoError extends Error {
   status: number;
+  code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -161,26 +163,50 @@ export interface SaveLibroInput {
   autor_ids: number[];
 }
 
+function validateLibroConsistency(input: SaveLibroInput) {
+  const isbn = input.isbn.trim();
+  const titulo = input.titulo.trim();
+  if (isbn.length < 5 || isbn.length > 30) {
+    throw new CatalogoError('El ISBN es obligatorio y debe tener entre 5 y 30 caracteres.', 422, 'VALIDATION_ERROR');
+  }
+  if (!titulo || titulo.length > 255) {
+    throw new CatalogoError('El título es obligatorio y no puede superar 255 caracteres.', 422, 'VALIDATION_ERROR');
+  }
+  if (!Number.isInteger(input.copias_totales) || input.copias_totales < 1) {
+    throw new CatalogoError('Las copias totales deben ser un número entero mayor o igual a 1.', 422, 'VALIDATION_ERROR');
+  }
+  if (!Number.isInteger(input.copias_disp) || input.copias_disp < 0 || input.copias_disp > input.copias_totales) {
+    throw new CatalogoError(
+      'Las copias disponibles no pueden ser negativas ni superar las copias totales.',
+      422,
+      'VALIDATION_ERROR',
+    );
+  }
+  if (input.anio_publicacion !== null) {
+    const maxYear = new Date().getFullYear() + 1;
+    if (!Number.isInteger(input.anio_publicacion) || input.anio_publicacion < -3000 || input.anio_publicacion > maxYear) {
+      throw new CatalogoError(`El año de publicación debe estar entre -3000 y ${maxYear}.`, 422, 'VALIDATION_ERROR');
+    }
+  }
+  if (input.paginas !== null && input.paginas !== undefined) {
+    if (!Number.isInteger(input.paginas) || input.paginas < 1) {
+      throw new CatalogoError('El número de páginas debe ser un entero positivo mayor a 0.', 422, 'VALIDATION_ERROR');
+    }
+  }
+  for (const autorId of input.autor_ids || []) {
+    const exists = db.prepare('SELECT id_autor FROM autores WHERE id_autor = ?').get(autorId);
+    if (!exists) {
+      throw new CatalogoError(`El autor con ID ${autorId} no existe.`, 422, 'INVALID_AUTHOR_ID');
+    }
+  }
+}
+
 export function createLibro(
   input: SaveLibroInput,
   actorId: number | null,
   ipOrigen: string | null,
 ): Libro {
-  if (!input.isbn.trim() || !input.titulo.trim()) {
-    throw new CatalogoError('El ISBN y el título son obligatorios.', 400);
-  }
-  if (input.copias_totales < 1) {
-    throw new CatalogoError('Las copias totales deben ser al menos 1.', 400);
-  }
-  if (input.copias_disp < 0 || input.copias_disp > input.copias_totales) {
-    throw new CatalogoError(
-      'Las copias disponibles no pueden ser negativas ni superar las copias totales.',
-      400,
-    );
-  }
-  if (!input.autor_ids || input.autor_ids.length === 0) {
-    throw new CatalogoError('Debe asociar al menos un autor al libro.', 400);
-  }
+  validateLibroConsistency(input);
 
   try {
     const idLibro = db.transaction(() => {
@@ -209,8 +235,8 @@ export function createLibro(
           input.copias_disp,
         );
       const newId = Number(res.lastInsertRowid);
-      const insertLA = db.prepare('INSERT INTO libro_autor (id_libro, id_autor) VALUES (?, ?)');
-      for (const autorId of input.autor_ids) {
+      const insertLA = db.prepare('INSERT OR IGNORE INTO libro_autor (id_libro, id_autor) VALUES (?, ?)');
+      for (const autorId of input.autor_ids || []) {
         insertLA.run(newId, autorId);
       }
 
@@ -228,7 +254,7 @@ export function createLibro(
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message.includes('UNIQUE constraint failed: libros.isbn')) {
-      throw new CatalogoError(`Ya existe un libro registrado con el ISBN ${input.isbn}.`, 409);
+      throw new CatalogoError(`Ya existe un libro registrado con el ISBN ${input.isbn}.`, 409, 'DUPLICATE_ISBN');
     }
     throw err;
   }
@@ -240,27 +266,33 @@ export function updateLibro(
   actorId: number | null,
   ipOrigen: string | null,
 ): Libro {
-  if (!input.isbn.trim() || !input.titulo.trim()) {
-    throw new CatalogoError('El ISBN y el título son obligatorios.', 400);
-  }
-  if (input.copias_totales < 1) {
-    throw new CatalogoError('Las copias totales deben ser al menos 1.', 400);
-  }
-  if (input.copias_disp < 0 || input.copias_disp > input.copias_totales) {
-    throw new CatalogoError(
-      'Las copias disponibles no pueden ser negativas ni superar las copias totales.',
-      400,
-    );
-  }
-  if (!input.autor_ids || input.autor_ids.length === 0) {
-    throw new CatalogoError('Debe asociar al menos un autor al libro.', 400);
-  }
+  validateLibroConsistency(input);
 
   try {
     db.transaction(() => {
       const existing = db.prepare('SELECT id_libro FROM libros WHERE id_libro = ?').get(idLibro);
       if (!existing) {
-        throw new CatalogoError('Libro no encontrado.', 404);
+        throw new CatalogoError('Libro no encontrado.', 404, 'BOOK_NOT_FOUND');
+      }
+
+      const activeRow = db
+        .prepare('SELECT COUNT(*) AS c FROM prestamos WHERE id_libro = ? AND fecha_entrega IS NULL')
+        .get(idLibro) as { c: number };
+      const activeLoans = activeRow.c;
+      if (input.copias_totales < activeLoans) {
+        throw new CatalogoError(
+          `No puede establecer ${input.copias_totales} copias totales porque existen ${activeLoans} préstamo(s) activo(s) sin devolver.`,
+          422,
+          'STOCK_BELOW_ACTIVE_LOANS',
+        );
+      }
+      const maxDisp = input.copias_totales - activeLoans;
+      if (input.copias_disp > maxDisp) {
+        throw new CatalogoError(
+          `Inconsistencia de inventario: con ${activeLoans} préstamo(s) activo(s) y ${input.copias_totales} copia(s) totales, el máximo disponible permitido es ${maxDisp}.`,
+          422,
+          'INCONSISTENT_AVAILABLE_STOCK',
+        );
       }
 
       const catNombre = input.categoria.trim() || 'Literatura General';
@@ -290,10 +322,12 @@ export function updateLibro(
         idLibro,
       );
 
-      db.prepare('DELETE FROM libro_autor WHERE id_libro = ?').run(idLibro);
-      const insertLA = db.prepare('INSERT INTO libro_autor (id_libro, id_autor) VALUES (?, ?)');
-      for (const autorId of input.autor_ids) {
-        insertLA.run(idLibro, autorId);
+      if (input.autor_ids !== undefined) {
+        db.prepare('DELETE FROM libro_autor WHERE id_libro = ?').run(idLibro);
+        const insertLA = db.prepare('INSERT OR IGNORE INTO libro_autor (id_libro, id_autor) VALUES (?, ?)');
+        for (const autorId of input.autor_ids) {
+          insertLA.run(idLibro, autorId);
+        }
       }
 
       logSystemEvent(
@@ -325,7 +359,29 @@ export function deleteLibro(
     .get(idLibro) as { id_libro: number; titulo: string } | undefined;
 
   if (!existing) {
-    throw new CatalogoError('Libro no encontrado.', 404);
+    throw new CatalogoError('Libro no encontrado.', 404, 'BOOK_NOT_FOUND');
+  }
+
+  const loansCount = (
+    db.prepare('SELECT COUNT(*) AS c FROM prestamos WHERE id_libro = ?').get(idLibro) as { c: number }
+  ).c;
+  if (loansCount > 0) {
+    throw new CatalogoError(
+      'No es posible eliminar el libro porque posee registros de préstamo asociados (integridad referencial ON DELETE RESTRICT).',
+      409,
+      'BOOK_HAS_LOANS',
+    );
+  }
+
+  const reservasCount = (
+    db.prepare('SELECT COUNT(*) AS c FROM reservas WHERE id_libro = ?').get(idLibro) as { c: number }
+  ).c;
+  if (reservasCount > 0) {
+    throw new CatalogoError(
+      'No se puede eliminar el libro porque tiene reservas asociadas en el sistema.',
+      409,
+      'BOOK_HAS_RESERVATIONS',
+    );
   }
 
   try {

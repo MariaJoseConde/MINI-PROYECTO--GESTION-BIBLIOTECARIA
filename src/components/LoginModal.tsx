@@ -54,12 +54,39 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose, onSuccess
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const cleanEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Ingrese un correo electrónico institucional válido.');
+      return;
+    }
+
+    if (mode === 'login') {
+      if (!password) {
+        setError('Debe ingresar su contraseña.');
+        return;
+      }
+    } else {
+      if (documento.trim().length < 4 || documento.trim().length > 30) {
+        setError('El número de documento debe tener entre 4 y 30 caracteres.');
+        return;
+      }
+      if (nombreCompleto.trim().length < 3 || nombreCompleto.trim().length > 150) {
+        setError('El nombre completo debe tener al menos 3 caracteres.');
+        return;
+      }
+      if (password.length < 6) {
+        setError('La contraseña debe tener un mínimo de 6 caracteres.');
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       if (mode === 'login') {
         const data = await apiClient.post<{ user?: Usuario; token?: string; error?: string }>(
           '/api/auth/login',
-          { email, password },
+          { email: cleanEmail, password },
         );
         if (!data.user) {
           setError(data.error || 'No se pudo iniciar sesión.');

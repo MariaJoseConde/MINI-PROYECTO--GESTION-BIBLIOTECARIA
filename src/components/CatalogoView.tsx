@@ -73,7 +73,13 @@ export const CatalogoView: React.FC<CatalogoViewProps> = ({
   }, [categorias, selectedCategory]);
 
   const displayedBooks = useMemo(() => {
-    const source = searchResult ? searchResult.libros : libros;
+    const searchBooks = searchResult
+      ? (searchResult.libros ??
+          (Array.isArray(searchResult.resultados)
+            ? searchResult.resultados.map((r) => r.libro)
+            : []))
+      : null;
+    const source = searchBooks ?? libros;
     let list =
       selectedCategory === 'Todas'
         ? [...source]
@@ -286,7 +292,7 @@ export const CatalogoView: React.FC<CatalogoViewProps> = ({
                 <span className="font-semibold text-[#287A65]">“{searchResult.query}”</span>
               </div>
               <span className="badge-monday bg-[#183B4E]/10 dark:bg-[#183B4E]/30 text-[#183B4E] dark:text-[#a5c4d4] font-mono tabular-nums">
-                {searchResult.mode === 'ia' ? 'Motor IA' : 'Catálogo Local'} · {searchResult.latencyMs} ms
+                {searchResult.mode === 'ia' ? 'Motor IA' : 'Catálogo Local'} · {searchResult.latencyMs ?? searchResult.tiempo_ms ?? 0} ms
               </span>
             </div>
           )}

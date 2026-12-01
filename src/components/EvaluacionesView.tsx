@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Send,
   Sparkles,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { apiClient, ApiRequestError } from '../lib/apiClient.ts';
@@ -37,7 +38,7 @@ interface AiTutorMessage {
 
 export const EvaluacionesView: React.FC<EvaluacionesViewProps> = ({
   libros,
-  onSelectLibro,
+  user,
 }) => {
   const [pruebas, setPruebas] = useState<PruebaLectura[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +47,8 @@ export const EvaluacionesView: React.FC<EvaluacionesViewProps> = ({
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>({});
   const [copiedCode, setCopiedCode] = useState(false);
+
+  const canManageTests = Boolean(user && (user.rol === 'DOCENTE' || user.rol === 'ADMIN'));
 
   // Estados de consulta interactiva a la IA con reserva de espacio (Anti-CLS)
   const [inquiryText, setInquiryText] = useState('');
@@ -130,25 +133,59 @@ export const EvaluacionesView: React.FC<EvaluacionesViewProps> = ({
   async function handleAskTutor(e: React.FormEvent) {
     e.preventDefault();
     const query = inquiryText.trim();
-    if (!query) return;
+    if (query.length < 3) {
+      setActionMessage({
+        type: 'error',
+        text: 'Escribe una consulta de al menos 3 caracteres para el Tutor IA.',
+      });
+      return;
+    }
 
     setIsAiGenerating(true);
     setActionMessage(null);
 
-    // Simulación de procesamiento pedagógico con temporizador estructurado
-    setTimeout(() => {
-      setIsAiGenerating(false);
-      setAiTutorResponse({
-        pregunta: query,
-        respuesta: {
-          concepto: `En el contexto de "${activeBook?.titulo || 'esta obra'}", la temática plantea interrogantes sobre la condición humana y los principios estructurales del relato. El autor utiliza un estilo directo que favorece la introspección del lector.`,
-          ejemplo: `// Ejemplo de estructura de análisis pedagógico\nconst analisis = {\n  obra: "${activeBook?.titulo || 'Obra literaria'}",\n  categoria: "${activeBook?.categoria || 'General'}",\n  ejeTematico: "${query}",\n  metodologia: "Lectura crítica estructurada y comprensión deductiva"\n};\nconsole.log(analisis);`,
-          resumen: `1. La clave interpretativa radica en relacionar los motivos del autor con el contexto social de la época.\n2. La comprensión profunda requiere contrastar las hipótesis iniciales con los argumentos textuales.\n3. Este concepto permite responder con precisión a preguntas de evaluación inferencial.`,
-        },
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    try {
+      const data = await apiClient.post<AiTutorMessage>('/api/ia/tutor', {
+        id_libro: activeBook?.id_libro,
+        query,
       });
+      setAiTutorResponse(data);
       setInquiryText('');
-    }, 1100);
+    } catch (err) {
+      setActionMessage({
+        type: 'error',
+        text:
+          err instanceof ApiRequestError
+            ? err.message
+            : 'No fue posible consultar al Tutor Pedagógico IA.',
+      });
+    } finally {
+      setIsAiGenerating(false);
+    }
+  }
+
+  async function handleDeleteEvaluation(prueba: PruebaLectura) {
+    try {
+      await apiClient.del(`/api/pruebas/${prueba.id_prueba}`);
+      const remaining = pruebas.filter((p) => p.id_prueba !== prueba.id_prueba);
+      setPruebas(remaining);
+      const nextForBook = remaining.find((p) => p.id_libro === selectedBookId) ?? null;
+      setActivePrueba(nextForBook);
+      setUserAnswers({});
+      setCurrentQuestionIndex(0);
+      setActionMessage({
+        type: 'success',
+        text: `Cuestionario #${prueba.id_prueba} eliminado correctamente.`,
+      });
+    } catch (err) {
+      setActionMessage({
+        type: 'error',
+        text:
+          err instanceof ApiRequestError
+            ? err.message
+            : 'No se pudo eliminar la evaluación seleccionada.',
+      });
+    }
   }
 
   async function handleGenerateNewEvaluation() {
@@ -474,7 +511,7 @@ export const EvaluacionesView: React.FC<EvaluacionesViewProps> = ({
           >
             Zona de Interacción y Verificación
           </h2>
-          {activeBook && !activePrueba && (
+          {activeBook && !activePrueba && canManageTests && (
             <button
               type="button"
               disabled={isAiGenerating}
@@ -483,6 +520,16 @@ export const EvaluacionesView: React.FC<EvaluacionesViewProps> = ({
             >
               <Sparkles className="w-4 h-4" />
               <span>Generar Cuestionario con IA</span>
+            </button>
+          )}
+          {activePrueba && canManageTests && (
+            <button
+              type="button"
+              onClick={() => handleDeleteEvaluation(activePrueba)}
+              className="min-h-[40px] px-3.5 rounded-lg border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Eliminar cuestionario</span>
             </button>
           )}
         </div>

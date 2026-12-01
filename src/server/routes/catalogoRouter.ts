@@ -11,6 +11,7 @@ import {
   exportCatalogCsv,
   getLibroById,
   listAllLibros,
+  searchLibrosLocal,
   updateLibro,
 } from '../services/catalogoService.ts';
 import type {
@@ -24,7 +25,8 @@ export const catalogoRouter = Router();
 
 catalogoRouter.get('/libros', (req, res) => {
   const categoriaFilter = typeof req.query.categoria === 'string' ? req.query.categoria.trim() : '';
-  const all = listAllLibros();
+  const queryFilter = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const all = queryFilter ? searchLibrosLocal(queryFilter) : listAllLibros();
   const libros =
     categoriaFilter && categoriaFilter !== 'Todas'
       ? all.filter((l) => l.categoria === categoriaFilter)
@@ -136,7 +138,7 @@ catalogoRouter.post(
     return res.status(201).json({ libro: created });
   } catch (err) {
     if (err instanceof CatalogoError) {
-      return res.status(err.status).json({ error: err.message });
+      return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     }
     return res.status(500).json({ error: 'Error interno al crear el libro.' });
   }
@@ -186,7 +188,7 @@ catalogoRouter.put('/libros/:id', requireRole('ADMIN'), (req: AuthenticatedReque
     return res.json({ libro: updated });
   } catch (err) {
     if (err instanceof CatalogoError) {
-      return res.status(err.status).json({ error: err.message });
+      return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     }
     return res.status(500).json({ error: 'Error interno al actualizar el libro.' });
   }
@@ -202,7 +204,7 @@ catalogoRouter.delete('/libros/:id', requireRole('ADMIN'), (req: AuthenticatedRe
     return res.json({ ok: true });
   } catch (err) {
     if (err instanceof CatalogoError) {
-      return res.status(err.status).json({ error: err.message });
+      return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     }
     return res.status(500).json({ error: 'Error interno al eliminar el libro.' });
   }
@@ -360,4 +362,73 @@ catalogoRouter.put('/categorias/:id', requireRole('ADMIN'), (req: AuthenticatedR
     }
     return res.status(500).json({ error: 'Error al actualizar la categoría.' });
   }
+});
+
+catalogoRouter.delete('/categorias/:id', requireRole('ADMIN'), (req: AuthenticatedRequest, res) => {
+  const idCategoria = Number(req.params.id);
+  if (!Number.isInteger(idCategoria) || idCategoria <= 0) {
+    return res.status(400).json({ error: 'Identificador inválido.' });
+  }
+  const cat = db.prepare('SELECT * FROM categorias WHERE id_categoria = ?').get(idCategoria) as Categoria | undefined;
+  if (!cat) {
+    return res.status(404).json({ error: 'Categoría no encontrada.', code: 'CATEGORY_NOT_FOUND' });
+  }
+  const countRow = db.prepare('SELECT COUNT(*) AS c FROM libros WHERE categoria = ?').get(cat.nombre) as { c: number };
+  if (countRow.c > 0) {
+    return res.status(409).json({
+      error: 'No se puede eliminar la categoría porque hay libros asignados a ella.',
+      code: 'CATEGORY_IN_USE',
+    });
+  }
+  db.prepare('DELETE FROM categorias WHERE id_categoria = ?').run(idCategoria);
+  semanticSearchCache.invalidateAll();
+  logSystemEvent(
+    'CATEGORIA_ELIMINADA',
+    `Categoría eliminada: "${cat.nombre}".`,
+    req.user?.id_usuario ?? null,
+    getClientIp(req),
+  );
+  return res.json({ ok: true, deleted_id: idCategoria });
+});
+
+catalogoRouter.put('/autores/:id', requireRole('ADMIN'), (req: AuthenticatedRequest, res) => {
+  const idAutor = Number(req.params.id);
+  if (!Number.isInteger(idAutor) || idAutor <= 0) {
+    return res.status(400).json({ error: 'Identificador inválido.' });
+  }
+  const existing = db.prepare('SELECT * FROM autores WHERE id_autor = ?').get(idAutor) as Autor | undefined;
+  if (!existing) {
+    return res.status(404).json({ error: 'Autor no encontrado.', code: 'AUTHOR_NOT_FOUND' });
+  }
+  const body = (req.body || {}) as { nombre?: string; nacionalidad?: string | null };
+  const nombre = body.nombre !== undefined ? body.nombre.trim() : existing.nombre;
+  const nacionalidad =
+    body.nacionalidad !== undefined ? (body.nacionalidad?.trim() || null) : existing.nacionalidad;
+
+  if (!nombre || nombre.length < 2) {
+    return res.status(422).json({ error: 'El nombre del autor es obligatorio (mínimo 2 caracteres).', code: 'VALIDATION_ERROR' });
+  }
+  db.prepare('UPDATE autores SET nombre = ?, nacionalidad = ? WHERE id_autor = ?').run(nombre, nacionalidad, idAutor);
+  const updated = db.prepare('SELECT * FROM autores WHERE id_autor = ?').get(idAutor) as Autor;
+  return res.json({ autor: updated });
+});
+
+catalogoRouter.delete('/autores/:id', requireRole('ADMIN'), (req: AuthenticatedRequest, res) => {
+  const idAutor = Number(req.params.id);
+  if (!Number.isInteger(idAutor) || idAutor <= 0) {
+    return res.status(400).json({ error: 'Identificador inválido.' });
+  }
+  const existing = db.prepare('SELECT * FROM autores WHERE id_autor = ?').get(idAutor) as Autor | undefined;
+  if (!existing) {
+    return res.status(404).json({ error: 'Autor no encontrado.', code: 'AUTHOR_NOT_FOUND' });
+  }
+  const refRow = db.prepare('SELECT COUNT(*) AS c FROM libro_autor WHERE id_autor = ?').get(idAutor) as { c: number };
+  if (refRow.c > 0) {
+    return res.status(409).json({
+      error: 'No se puede eliminar el autor porque tiene libros asociados.',
+      code: 'AUTHOR_IN_USE',
+    });
+  }
+  db.prepare('DELETE FROM autores WHERE id_autor = ?').run(idAutor);
+  return res.json({ ok: true, deleted_id: idAutor });
 });

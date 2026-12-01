@@ -82,13 +82,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [newAutorNac, setNewAutorNac] = useState('');
   const [addingAutor, setAddingAutor] = useState(false);
 
-  // Nuevo Usuario
+  // Crear / Editar Usuario
   const [userModalOpen, setUserModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<Usuario | null>(null);
   const [newDoc, setNewDoc] = useState('');
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPass, setNewPass] = useState('sgbi2026');
   const [newRol, setNewRol] = useState<UserRole>('LECTOR');
+  const [newEstado, setNewEstado] = useState<UserStatus>('ACTIVO');
   const [savingUser, setSavingUser] = useState(false);
 
   // Prueba diagnóstica de resiliencia
@@ -146,8 +148,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
   }, []);
 
   async function handleClearIaCache() {
-    await loadInfraMetrics();
-    onNotify('info', 'Métricas de servidor y caché actualizadas.');
+    try {
+      await apiClient.post('/api/admin/cache/limpiar');
+      await loadInfraMetrics();
+      onNotify('success', 'Caché semántica limpiada y métricas actualizadas.');
+    } catch (err) {
+      onNotify(
+        'error',
+        err instanceof ApiRequestError ? err.message : 'No se pudo limpiar la caché.',
+      );
+    }
   }
 
   function openNewBookModal() {
@@ -247,12 +257,27 @@ export const AdminView: React.FC<AdminViewProps> = ({
       onNotify('error', 'El ISBN debe tener entre 5 y 30 caracteres.');
       return;
     }
-    if (!titulo.trim()) {
-      onNotify('error', 'El título del libro es obligatorio.');
+    if (titulo.trim().length < 2 || titulo.trim().length > 255) {
+      onNotify('error', 'El título del libro es obligatorio (mínimo 2 caracteres).');
       return;
     }
-    if (Number(copiasTotales) < 1) {
-      onNotify('error', 'Las copias totales deben ser al menos 1.');
+    if (anio.trim() !== '') {
+      const anioNum = Number(anio);
+      const maxYear = new Date().getFullYear() + 1;
+      if (!Number.isInteger(anioNum) || anioNum < -3000 || anioNum > maxYear) {
+        onNotify('error', `El año de publicación debe estar entre -3000 y ${maxYear}.`);
+        return;
+      }
+    }
+    if (paginas.trim() !== '') {
+      const pagNum = Number(paginas);
+      if (!Number.isInteger(pagNum) || pagNum < 1) {
+        onNotify('error', 'El número de páginas debe ser un entero positivo mayor a 0.');
+        return;
+      }
+    }
+    if (!Number.isInteger(Number(copiasTotales)) || Number(copiasTotales) < 1) {
+      onNotify('error', 'Las copias totales deben ser un entero mayor o igual a 1.');
       return;
     }
     if (Number(copiasDisp) < 0 || Number(copiasDisp) > Number(copiasTotales)) {
@@ -301,6 +326,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   async function handleSaveCategoria(e: React.FormEvent) {
     e.preventDefault();
+    if (catNombre.trim().length < 2 || catNombre.trim().length > 100) {
+      onNotify('error', 'El nombre de la categoría debe tener entre 2 y 100 caracteres.');
+      return;
+    }
+    if (catDescripcion.trim().length < 5) {
+      onNotify('error', 'La descripción curatorial debe tener al menos 5 caracteres.');
+      return;
+    }
+    if (!catCodigo.trim()) {
+      onNotify('error', 'El código CDU es obligatorio.');
+      return;
+    }
     setSavingCat(true);
     try {
       const url = editingCat ? `/api/categorias/${editingCat.id_categoria}` : '/api/categorias';
@@ -334,6 +371,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
       );
     } finally {
       setSavingCat(false);
+    }
+  }
+
+  async function handleDeleteCategoria(cat: Categoria) {
+    try {
+      await apiClient.del(`/api/categorias/${cat.id_categoria}`);
+      onNotify('success', `Categoría "${cat.nombre}" eliminada.`);
+      onRefreshCatalog();
+      loadAdminData();
+    } catch (err) {
+      onNotify(
+        'error',
+        err instanceof ApiRequestError
+          ? err.message
+          : 'No se pudo eliminar la categoría.',
+      );
     }
   }
 
@@ -377,43 +430,107 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
   }
 
+  function openNewUserModal() {
+    setEditingUser(null);
+    setNewDoc('');
+    setNewName('');
+    setNewEmail('');
+    setNewPass('sgbi2026');
+    setNewRol('LECTOR');
+    setNewEstado('ACTIVO');
+    setUserModalOpen(true);
+  }
+
+  function openEditUserModal(u: Usuario) {
+    setEditingUser(u);
+    setNewDoc(u.numero_documento);
+    setNewName(u.nombre_completo);
+    setNewEmail(u.email);
+    setNewPass('');
+    setNewRol(u.rol);
+    setNewEstado(u.estado);
+    setUserModalOpen(true);
+  }
+
+  async function handleDeleteUser(u: Usuario) {
+    try {
+      await apiClient.del(`/api/usuarios/${u.id_usuario}`);
+      onNotify('success', `Usuario ${u.nombre_completo} eliminado o desactivado correctamente.`);
+      loadAdminData();
+    } catch (err) {
+      onNotify(
+        'error',
+        err instanceof ApiRequestError ? err.message : 'No se pudo eliminar el usuario.',
+      );
+    }
+  }
+
   async function handleCreateUser(e: React.FormEvent) {
     e.preventDefault();
-    if (!newDoc.trim() || !newName.trim() || !newEmail.trim()) {
-      onNotify('error', 'Documento, nombre y correo son obligatorios.');
+    if (!editingUser && (newDoc.trim().length < 4 || newDoc.trim().length > 30)) {
+      onNotify('error', 'El número de documento debe tener entre 4 y 30 caracteres.');
+      return;
+    }
+    if (newName.trim().length < 3 || newName.trim().length > 150) {
+      onNotify('error', 'El nombre completo debe tener entre 3 y 150 caracteres.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())) {
       onNotify('error', 'Ingrese un formato de correo electrónico válido.');
       return;
     }
-    if (newPass.length < 6) {
+    if (!editingUser && newPass.length < 6) {
       onNotify('error', 'La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (editingUser && newPass && newPass.length < 6) {
+      onNotify('error', 'La nueva contraseña debe tener al menos 6 caracteres.');
       return;
     }
     setSavingUser(true);
     try {
-      const data = await apiClient.post<{ usuario?: Usuario; error?: string }>('/api/usuarios', {
-        numero_documento: newDoc,
-        nombre_completo: newName,
-        email: newEmail,
-        password: newPass,
-        rol: newRol,
-      });
-      if (!data.usuario) {
-        onNotify('error', data.error || 'No se pudo crear el usuario.');
-        return;
+      if (editingUser) {
+        const payload: Record<string, unknown> = {
+          nombre_completo: newName.trim(),
+          email: newEmail.trim(),
+          rol: newRol,
+          estado: newEstado,
+        };
+        if (newPass) payload.password = newPass;
+        const data = await apiClient.put<{ usuario?: Usuario; error?: string }>(
+          `/api/usuarios/${editingUser.id_usuario}`,
+          payload,
+        );
+        if (!data.usuario) {
+          onNotify('error', data.error || 'No se pudo actualizar el usuario.');
+          return;
+        }
+        onNotify('success', `Usuario ${data.usuario.nombre_completo} actualizado.`);
+      } else {
+        const data = await apiClient.post<{ usuario?: Usuario; error?: string }>('/api/usuarios', {
+          numero_documento: newDoc.trim(),
+          nombre_completo: newName.trim(),
+          email: newEmail.trim(),
+          password: newPass,
+          rol: newRol,
+        });
+        if (!data.usuario) {
+          onNotify('error', data.error || 'No se pudo crear el usuario.');
+          return;
+        }
+        onNotify('success', `Usuario ${data.usuario.nombre_completo} registrado.`);
       }
-      onNotify('success', `Usuario ${data.usuario.nombre_completo} registrado.`);
       setUserModalOpen(false);
+      setEditingUser(null);
       setNewDoc('');
       setNewName('');
       setNewEmail('');
+      setNewPass('');
       loadAdminData();
     } catch (err) {
       onNotify(
         'error',
-        err instanceof ApiRequestError ? err.message : 'No se pudo crear el usuario.',
+        err instanceof ApiRequestError ? err.message : 'No se pudo guardar el usuario.',
       );
     } finally {
       setSavingUser(false);
@@ -428,10 +545,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
         useIa: true,
         simulateFailure: true,
       });
-      if (data.mode === 'fallback') {
+      const resultCount = (data.libros ?? data.resultados ?? []).length;
+      const ms = data.latencyMs ?? data.tiempo_ms ?? 0;
+      if (data.mode === 'fallback' || data.motor?.includes('Fallback')) {
         onNotify(
           'info',
-          `Prueba de resiliencia exitosa: conmutó a SQLite FTS5 (${data.libros.length} resultados en ${data.latencyMs}ms).`,
+          `Prueba de resiliencia exitosa: conmutó a SQLite FTS5 (${resultCount} resultados en ${ms}ms).`,
         );
       }
       loadAdminData();
@@ -650,14 +769,24 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       {c.libros_count ?? 0}
                     </td>
                     <td className="py-3.5 px-5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openEditCatModal(c)}
-                        className="btn-outline-pill text-xs py-1 px-3 cursor-pointer"
-                      >
-                        <Edit3 className="w-3 h-3" />
-                        Editar
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditCatModal(c)}
+                          className="btn-outline-pill text-xs py-1 px-3 cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCategoria(c)}
+                          className="btn-outline-pill text-xs py-1 px-3 text-[#991B1B] border-[#fcd0f8] hover:bg-[#fcd0f8]/40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Eliminar
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -681,7 +810,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => setUserModalOpen(true)}
+              onClick={openNewUserModal}
               className="btn-primary-pill text-xs py-2 px-4.5 cursor-pointer shadow-xs"
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -725,27 +854,45 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       )}
                     </td>
                     <td className="py-3.5 px-5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleUserStatus(u)}
-                        className={`btn-outline-pill text-xs py-1 px-3 cursor-pointer ${
-                          u.estado === 'SANCIONADO'
-                            ? 'text-[#2a5c4e] border-[#bcfe90] hover:bg-[#bcfe90]/30'
-                            : 'text-[#991B1B] border-[#fcd0f8] hover:bg-[#fcd0f8]/30'
-                        }`}
-                      >
-                        {u.estado === 'SANCIONADO' ? (
-                          <>
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            Reactivar lector
-                          </>
-                        ) : (
-                          <>
-                            <ShieldAlert className="w-3.5 h-3.5" />
-                            Sancionar
-                          </>
-                        )}
-                      </button>
+                      <div className="inline-flex items-center gap-2 justify-end">
+                        <button
+                          type="button"
+                          onClick={() => openEditUserModal(u)}
+                          className="btn-outline-pill text-xs py-1 px-3 cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleUserStatus(u)}
+                          className={`btn-outline-pill text-xs py-1 px-3 cursor-pointer ${
+                            u.estado === 'SANCIONADO'
+                              ? 'text-[#2a5c4e] border-[#bcfe90] hover:bg-[#bcfe90]/30'
+                              : 'text-[#991B1B] border-[#fcd0f8] hover:bg-[#fcd0f8]/30'
+                          }`}
+                        >
+                          {u.estado === 'SANCIONADO' ? (
+                            <>
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              Reactivar
+                            </>
+                          ) : (
+                            <>
+                              <ShieldAlert className="w-3.5 h-3.5" />
+                              Sancionar
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteUser(u)}
+                          className="btn-outline-pill text-xs py-1 px-2.5 text-[#991B1B] border-[#fcd0f8] hover:bg-[#fcd0f8]/40 cursor-pointer"
+                          aria-label={`Eliminar usuario ${u.nombre_completo}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -762,6 +909,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           loading={loadingInfra}
           onRefresh={loadInfraMetrics}
           onClearCache={handleClearIaCache}
+          onNotify={onNotify}
         />
       )}
 
@@ -1148,7 +1296,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       )}
 
-      {/* MODAL CREAR USUARIO */}
+      {/* MODAL CREAR / EDITAR USUARIO */}
       {userModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
@@ -1158,11 +1306,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <div className="w-full max-w-md glass-modal rounded-[24px] border border-slate-200/90 dark:border-slate-700/80 shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-[#d0d4e4] bg-[#ffffff] px-6 py-4">
               <h3 className="text-lg font-bold text-[#333333]">
-                Registrar Nuevo Usuario
+                {editingUser ? `Editar Usuario: ${editingUser.nombre_completo}` : 'Registrar Nuevo Usuario'}
               </h3>
               <button
                 type="button"
-                onClick={() => setUserModalOpen(false)}
+                onClick={() => {
+                  setUserModalOpen(false);
+                  setEditingUser(null);
+                }}
                 className="p-1.5 rounded-full text-[#535768] hover:bg-[#f5f6f8] cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -1176,9 +1327,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <input
                   type="text"
                   required
+                  disabled={Boolean(editingUser)}
                   value={newDoc}
                   onChange={(e) => setNewDoc(e.target.value)}
-                  className="w-full input-monday font-mono"
+                  className="w-full input-monday font-mono disabled:opacity-60"
                 />
               </div>
               <div>
@@ -1218,23 +1370,55 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     <option value="ADMIN">ADMIN</option>
                   </select>
                 </div>
+                {editingUser ? (
+                  <div>
+                    <label className="block text-xs font-semibold text-[#535768] mb-1">Estado *</label>
+                    <select
+                      value={newEstado}
+                      onChange={(e) => setNewEstado(e.target.value as UserStatus)}
+                      className="w-full input-monday bg-white cursor-pointer"
+                    >
+                      <option value="ACTIVO">ACTIVO</option>
+                      <option value="SANCIONADO">SANCIONADO</option>
+                      <option value="INACTIVO">INACTIVO</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-semibold text-[#535768] mb-1">
+                      Contraseña inicial *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newPass}
+                      onChange={(e) => setNewPass(e.target.value)}
+                      className="w-full input-monday font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+              {editingUser && (
                 <div>
                   <label className="block text-xs font-semibold text-[#535768] mb-1">
-                    Contraseña inicial *
+                    Nueva contraseña (opcional, dejar vacío para mantener)
                   </label>
                   <input
-                    type="text"
-                    required
+                    type="password"
                     value={newPass}
                     onChange={(e) => setNewPass(e.target.value)}
+                    placeholder="Mínimo 6 caracteres..."
                     className="w-full input-monday font-mono"
                   />
                 </div>
-              </div>
+              )}
               <div className="pt-4 border-t border-[#d0d4e4] flex justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setUserModalOpen(false)}
+                  onClick={() => {
+                    setUserModalOpen(false);
+                    setEditingUser(null);
+                  }}
                   className="btn-outline-pill text-xs py-2 px-4 cursor-pointer"
                 >
                   Cancelar
@@ -1244,7 +1428,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   disabled={savingUser}
                   className="btn-primary-pill text-xs py-2 px-5 cursor-pointer shadow-xs"
                 >
-                  {savingUser ? 'Guardando...' : 'Crear Usuario'}
+                  {savingUser ? 'Guardando...' : editingUser ? 'Guardar Cambios' : 'Crear Usuario'}
                 </button>
               </div>
             </form>
