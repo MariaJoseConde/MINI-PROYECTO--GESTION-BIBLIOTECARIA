@@ -74,12 +74,12 @@ const VALID_ROUTES: ActiveRoute[] = [
 ];
 
 const ROUTE_LABELS: Record<ActiveRoute, { section: string; label: string }> = {
-  catalogo: { section: 'Acervo', label: 'Mis Temas y Catálogo' },
+  catalogo: { section: 'Acervo', label: 'Catálogo Bibliográfico' },
   categorias: { section: 'Acervo', label: 'Categorías y Colecciones' },
   salas: { section: 'Orientación', label: 'Salas y Pasillos' },
   mostrador: { section: 'Circulación', label: 'Mostrador de Préstamos' },
-  'mis-prestamos': { section: 'Cuenta', label: 'Mi Progreso y Préstamos' },
-  evaluaciones: { section: 'Estudio IA', label: 'Tutoría y Práctica Guiada' },
+  'mis-prestamos': { section: 'Cuenta', label: 'Mis Préstamos' },
+  evaluaciones: { section: 'Académico', label: 'Evaluaciones de Lectura' },
   admin: { section: 'Sistema', label: 'Administración' },
 };
 
@@ -280,8 +280,8 @@ export default function App() {
     label: string;
     icon: typeof BookOpen;
   }> = [
-    { id: 'catalogo', label: 'Mis Temas / Catálogo', icon: BookOpen },
-    { id: 'evaluaciones', label: 'Práctica y Tutoría IA', icon: FileCheck2 },
+    { id: 'catalogo', label: 'Catálogo', icon: BookOpen },
+    { id: 'evaluaciones', label: 'Evaluaciones', icon: FileCheck2 },
     { id: 'salas', label: 'Salas y Pasillos', icon: MapIcon },
     { id: 'categorias', label: 'Categorías y CDU', icon: Layers },
   ];
@@ -327,7 +327,7 @@ export default function App() {
           <div className="w-8 h-8 rounded-lg bg-[#287A65] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
             b
           </div>
-          <span className="font-bold text-[#183B4E] dark:text-white">biblioSmart <span className="text-[#287A65] dark:text-[#38a58a] font-semibold">· Estudio IA</span></span>
+          <span className="font-bold text-[#183B4E] dark:text-white tracking-tight">biblioSmart</span>
         </button>
         <button
           type="button"
@@ -339,41 +339,25 @@ export default function App() {
         </button>
       </div>
 
-      {/* Navegación Lateral Estructurada en 3 Secciones */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      {/* Navegación Lateral Estructurada */}
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5 scrollbar-none">
         {/* Sección 1: Explorar */}
-        <nav aria-label="Explorar biblioteca" className="space-y-1.5">
-          <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#183B4E]/80 dark:text-slate-400">
+        <nav aria-label="Explorar biblioteca" className="space-y-1">
+          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#183B4E]/70 dark:text-slate-400">
             Explorar
           </div>
-          <button
-            type="button"
-            onClick={goToMainScreen}
-            className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] ${
-              route === 'catalogo' && selectedCategory === 'Todas'
-                ? 'bg-[#287A65] text-white font-semibold shadow-xs'
-                : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-800 hover:text-[#183B4E] dark:hover:text-white'
-            }`}
-          >
-            <Home className="w-4 h-4 shrink-0" />
-            <span className="truncate">Vista principal</span>
-          </button>
-
           {exploreItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.id === 'catalogo'
-                ? route === 'catalogo' && selectedCategory !== 'Todas'
-                : route === item.id;
+            const active = route === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => navigateToRoute(item.id)}
-                className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] ${
+                onClick={() => (item.id === 'catalogo' ? goToMainScreen() : navigateToRoute(item.id))}
+                className={`w-full min-h-[40px] flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] ${
                   active
                     ? 'bg-[#287A65] text-white font-semibold shadow-xs'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -537,17 +521,6 @@ export default function App() {
       </a>
 
       <div className={`min-h-screen flex overflow-x-clip ${theme === 'dark' ? 'dark bg-[#0b161e] text-slate-100' : 'bg-[#F3EBDD] text-slate-800'} font-sans relative`}>
-        {/* Fondo ambiental difuso con formas orgánicas para realzar el efecto Glassmorphism */}
-        <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
-          {/* Orbe 1: Superior derecha (Azul petróleo suave) */}
-          <div className="absolute -top-32 -right-32 w-[650px] h-[650px] rounded-full bg-gradient-to-br from-[#183B4E]/15 via-[#287A65]/12 to-transparent dark:from-[#183B4E]/25 dark:via-[#287A65]/15 blur-[130px] transform-gpu" />
-          {/* Orbe 2: Central izquierda (Verde esmeralda / Beige cálido) */}
-          <div className="absolute top-1/3 -left-40 w-[550px] h-[550px] rounded-full bg-gradient-to-tr from-[#287A65]/15 via-[#F3EBDD]/25 to-transparent dark:from-[#287A65]/15 dark:via-[#183B4E]/20 blur-[120px] transform-gpu" />
-          {/* Orbe 3: Inferior derecha (Azul petróleo / Verde esmeralda sutil) */}
-          <div className="absolute -bottom-32 right-1/4 w-[600px] h-[600px] rounded-full bg-gradient-to-tl from-[#183B4E]/12 via-[#287A65]/10 to-transparent dark:from-[#183B4E]/20 dark:via-[#287A65]/12 blur-[140px] transform-gpu" />
-          {/* Gradiente base sutil */}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#F3EBDD]/30 to-[#F3EBDD]/50 dark:from-transparent dark:via-slate-950/40 dark:to-[#0b161e]/50" />
-        </div>
 
         {/* Barra Lateral Izquierda (Escritorio) */}
         <aside className="no-print hidden lg:flex lg:flex-col lg:w-68 lg:shrink-0 glass-sidebar sticky top-0 h-screen">
@@ -610,7 +583,7 @@ export default function App() {
                   b
                 </div>
                 <span className="font-bold text-[#183B4E] dark:text-slate-100">
-                  biblioSmart <span className="text-[#287A65] dark:text-[#52d1b2] font-semibold hidden xs:inline">· Estudio IA</span>
+                  biblioSmart
                 </span>
               </button>
             </div>
@@ -652,15 +625,7 @@ export default function App() {
           </header>
 
           {/* Contenido de la Ruta Activa protegido con ErrorBoundary y Suspense */}
-          <main id="main-content" tabIndex={-1} className="flex-1 max-w-[1200px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-24 lg:py-8 lg:pb-8 focus:outline-none">
-            {/* Migas de pan contextuales limpias sin barra duplicada */}
-            <nav aria-label="Ubicación actual" className="no-print hidden lg:flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-5">
-              <span>biblioSmart</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              <span>{currentBreadcrumb.section}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              <span className="font-semibold text-[#183B4E] dark:text-slate-100">{currentBreadcrumb.label}</span>
-            </nav>
+          <main id="main-content" tabIndex={-1} className="flex-1 max-w-[1200px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-24 lg:py-7 lg:pb-8 focus:outline-none">
             {catalogError && (
               <div
                 role="alert"
