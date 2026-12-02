@@ -11,7 +11,8 @@ Una vez iniciados los servidores, los servicios están disponibles en las siguie
 | Servicio / Módulo | URL de Acceso | Descripción |
 | :--- | :--- | :--- |
 | **🎨 Aplicación Web biblioSmart (Frontend)** | [http://localhost:3000](http://localhost:3000) | Aplicación web completa y responsive (móvil, tablet y escritorio) con tema claro/oscuro, accesibilidad WCAG y consumo total de API REST. |
-| **⚙️ Backend API RESTful (PHP 8.2)** | [http://localhost:8000](http://localhost:8000) | API principal en PHP 8.2 (`index.php`) con MySQL/SQLite, JWT, RBAC y validaciones centralizadas. |
+| **⚙️ Backend API RESTful (PHP 8.2)** | [http://localhost:8000/api](http://localhost:8000/api) | API principal en PHP 8.2 (`index.php`) con MySQL/SQLite, JWT, RBAC y validaciones centralizadas. |
+| **🗄️ Base de Datos MySQL (XAMPP / phpMyAdmin)** | [http://localhost/phpmyadmin](http://localhost/phpmyadmin) | Base de datos relacional `sgbi` corriendo con MySQL de XAMPP (puerto `3306`, esquema en `database/schema.sql`). |
 | **🔄 API Autónoma de Respaldo (Express)** | [http://localhost:3000/api](http://localhost:3000/api) | Gateway y servidor Express (`server.ts`) con paridad completa sobre SQLite WAL si el servidor PHP no está iniciado. |
 | **📖 Documentación Swagger UI** | [http://localhost:8000/api/docs](http://localhost:8000/api/docs) | Explorador interactivo con soporte de autorización Bearer JWT. |
 | **📄 Especificación OpenAPI 3.0** | [http://localhost:8000/api/openapi.json](http://localhost:8000/api/openapi.json) | Esquema estándar en JSON para integración e importación. |
