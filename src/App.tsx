@@ -737,7 +737,7 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-[#287A65] shrink-0" />
                 <span className="font-medium text-slate-700 dark:text-slate-300">
-                  biblioSmart · Sistema de Gestión Bibliotecaria y Estudio IA
+                  biblioSmart · Sistema de Gestión Bibliotecaria
                 </span>
               </div>
               <div className="flex items-center gap-6">

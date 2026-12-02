@@ -157,59 +157,44 @@ export const CatalogoView: React.FC<CatalogoViewProps> = ({
     <div className="space-y-10">
       {/* Hero Visual Glass Canvas con Búsqueda Integrada */}
       <section className="relative overflow-hidden card-monday p-5 sm:p-8 lg:p-12">
-        {/* Soft subtle ambient glow - Azul Petróleo y Verde Esmeralda */}
-        <div
-          className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#183B4E]/12 dark:bg-[#183B4E]/25 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#287A65]/12 dark:bg-[#287A65]/20 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 space-y-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="relative z-10 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#287A65]/12 dark:bg-[#287A65]/25 text-[#287A65] dark:text-[#38a58a] text-xs font-semibold uppercase tracking-wider mb-3 border border-[#287A65]/30 shadow-2xs">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Acervo Bibliográfico Inteligente</span>
-              </div>
-              <h1 className="font-bold text-2xl sm:text-4xl lg:text-[2.75rem] tracking-[-0.03em] leading-[1.15] text-[#183B4E] dark:text-white text-balance">
-                Explora la colección con{' '}
-                <span className="text-[#287A65] dark:text-[#38a58a] font-bold">inteligencia artificial</span>
+              <h1 className="font-bold text-xl sm:text-2xl tracking-[-0.02em] leading-tight text-[#183B4E] dark:text-white">
+                Catálogo Bibliográfico
               </h1>
-              <p className="mt-3 text-sm sm:text-base font-normal text-slate-700 dark:text-slate-300 leading-relaxed max-w-xl">
-                Descubre obras por temática o lenguaje natural y consulta la disponibilidad física en sala al instante.
+              <p className="mt-1 text-sm font-normal text-slate-600 dark:text-slate-400">
+                Consulta de acervo, disponibilidad física en sala y búsqueda semántica.
               </p>
             </div>
 
-            {/* Metric counters glass pill style */}
-            <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-4 shrink-0">
-              <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-slate-800/50 backdrop-blur-md border border-[#183B4E]/15 dark:border-slate-700/60 shadow-2xs">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#183B4E] shrink-0" />
+            {/* Metric counters */}
+            <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-800/50 border border-[#183B4E]/15 dark:border-slate-700/60 shadow-2xs">
+                <div className="w-2 h-2 rounded-full bg-[#183B4E] shrink-0" />
                 <div>
                   <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Obras</div>
-                  <div className="font-mono text-xl font-bold tabular-nums text-[#183B4E] dark:text-white">
+                  <div className="font-mono text-lg font-bold tabular-nums text-[#183B4E] dark:text-white">
                     {libros.length}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-slate-800/50 backdrop-blur-md border border-[#183B4E]/15 dark:border-slate-700/60 shadow-2xs">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#287A65] shrink-0" />
+              <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-800/50 border border-[#183B4E]/15 dark:border-slate-700/60 shadow-2xs">
+                <div className="w-2 h-2 rounded-full bg-[#287A65] shrink-0" />
                 <div>
                   <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Colecciones</div>
-                  <div className="font-mono text-xl font-bold tabular-nums text-[#183B4E] dark:text-white">
+                  <div className="font-mono text-lg font-bold tabular-nums text-[#183B4E] dark:text-white">
                     {categorias.length}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-slate-800/50 backdrop-blur-md border border-[#183B4E]/15 dark:border-slate-700/60 shadow-2xs">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#287A65] shrink-0" />
+              <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-800/50 border border-[#183B4E]/15 dark:border-slate-700/60 shadow-2xs">
+                <div className="w-2 h-2 rounded-full bg-[#287A65] shrink-0" />
                 <div>
                   <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Disponibles</div>
-                  <div className="font-mono text-xl font-bold tabular-nums text-[#287A65] dark:text-emerald-400">
+                  <div className="font-mono text-lg font-bold tabular-nums text-[#287A65] dark:text-emerald-400">
                     {disponiblesEnSala}
                   </div>
                 </div>
@@ -217,9 +202,9 @@ export const CatalogoView: React.FC<CatalogoViewProps> = ({
             </div>
           </div>
 
-          {/* AI Prompt Search Card */}
-          <form onSubmit={handleFormSubmit} className="pt-2">
-            <div className="flex flex-col md:flex-row gap-2.5 rounded-3xl md:rounded-[160px] bg-white/85 dark:bg-slate-800/60 backdrop-blur-md border border-[#183B4E]/18 dark:border-slate-700/70 p-2.5 md:p-2 shadow-xs focus-within:border-[#287A65] focus-within:ring-2 focus-within:ring-[#287A65]/20 transition-all">
+          {/* App Search Toolbar */}
+          <form onSubmit={handleFormSubmit}>
+            <div className="flex flex-col md:flex-row gap-2 rounded-xl bg-white/85 dark:bg-slate-800/60 backdrop-blur-md border border-[#183B4E]/18 dark:border-slate-700/70 p-2 shadow-xs focus-within:border-[#287A65] focus-within:ring-2 focus-within:ring-[#287A65]/20 transition-all">
               <div className="relative flex-1 flex items-center">
                 <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-4 pointer-events-none" />
                 <input
