@@ -10,7 +10,8 @@ Una vez iniciados los servidores, los servicios están disponibles en las siguie
 
 | Servicio / Módulo | URL de Acceso | Descripción |
 | :--- | :--- | :--- |
-| **🎨 Aplicación Web biblioSmart (Frontend)** | [http://localhost:3000](http://localhost:3000) | Aplicación web completa y responsive (móvil, tablet y escritorio) con tema claro/oscuro, accesibilidad WCAG y consumo total de API REST. |
+| **🎨 Aplicativo Web / Sitio Web (Escritorio)** | [http://localhost:3000](http://localhost:3000) | Aplicativo web completo de gestión bibliotecaria en navegador (tema claro/oscuro, accesibilidad WCAG y consumo total de API REST). |
+| **📱 Aplicativo Móvil (Responsive / Red Local)** | [http://localhost:3000](http://localhost:3000) | Misma interfaz adaptada a móvil con barra inferior de navegación; accesible desde el celular en la misma red Wi-Fi (`http://<TU_IP_LOCAL>:3000`) o en modo dispositivo del navegador (`F12`). |
 | **⚙️ Backend API RESTful (PHP 8.2)** | [http://localhost:8000/api](http://localhost:8000/api) | API principal en PHP 8.2 (`index.php`) con MySQL/SQLite, JWT, RBAC y validaciones centralizadas. |
 | **🗄️ Base de Datos MySQL (XAMPP / phpMyAdmin)** | [http://localhost/phpmyadmin](http://localhost/phpmyadmin) | Base de datos relacional `sgbi` corriendo con MySQL de XAMPP (puerto `3306`, esquema en `database/schema.sql`). |
 | **🔄 API Autónoma de Respaldo (Express)** | [http://localhost:3000/api](http://localhost:3000/api) | Gateway y servidor Express (`server.ts`) con paridad completa sobre SQLite WAL si el servidor PHP no está iniciado. |
