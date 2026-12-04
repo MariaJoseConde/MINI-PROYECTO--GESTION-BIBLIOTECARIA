@@ -380,6 +380,78 @@
       .shot-card img { height: 150px; }
     }
 
+    /* Índice Rápido & Notas del Expositor */
+    .drawer-panel {
+      position: fixed;
+      top: calc(clamp(52px, 7vh, 64px) + 10px);
+      right: clamp(16px, 3vw, 36px);
+      width: min(360px, calc(100vw - 32px));
+      max-height: 70vh;
+      overflow-y: auto;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .drawer-panel.open { display: flex; }
+
+    .toc-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-body);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toc-item:hover { background: var(--surface-alt); color: var(--text); }
+    .toc-item.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-weight: 700; }
+
+    .notes-bar {
+      position: fixed;
+      bottom: calc(clamp(50px, 7vh, 60px) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(860px, calc(100vw - 32px));
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      z-index: 55;
+      display: none;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-body);
+    }
+    .notes-bar.open { display: block; }
+    .notes-bar strong { color: var(--accent); }
+
+    .plain-tip {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: clamp(0.8rem, 1.02vw, 0.92rem);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
     /* Bottom Navigation */
     .hud-bottom {
       position: fixed;
@@ -465,17 +537,26 @@
       <span>biblioSmart · Presentación Técnica</span>
     </div>
     <div class="hud-actions">
+      <button type="button" class="hud-btn" id="btnToc" title="Abrir índice de diapositivas">
+        <span>Índice</span>
+      </button>
+      <button type="button" class="hud-btn" id="btnNotes" title="Mostrar guía rápida para exponer">
+        <span class="hide-sm">Guía</span>
+      </button>
       <button type="button" class="hud-btn" id="btnTheme" title="Cambiar tema claro/oscuro">
         <span id="themeLabel">Modo Claro</span>
       </button>
       <button type="button" class="hud-btn" id="btnFullscreen" title="Pantalla completa">
-        <span>Pantalla completa</span>
+        <span class="hide-sm">Pantalla completa</span>
       </button>
       <button type="button" class="hud-btn" onclick="window.print()" title="Imprimir o guardar PDF">
         <span class="hide-sm">PDF</span>
       </button>
     </div>
   </header>
+
+  <aside class="drawer-panel" id="tocPanel" aria-label="Índice de diapositivas"></aside>
+  <aside class="notes-bar" id="notesBar" aria-live="polite"></aside>
 
   <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
 
@@ -508,17 +589,46 @@
         </div>
         <div class="pill-row">
           <span class="chip">← / → Navegar</span>
-          <span class="chip">Espacio: Siguiente</span>
+          <span class="chip">Botón Índice: Saltar a tema</span>
+          <span class="chip">Botón Guía: Notas para exponer</span>
           <span class="chip">Tema Claro / Oscuro</span>
-          <span class="chip">WCAG 2.1 AA</span>
         </div>
       </div>
     </section>
 
-    <!-- Slide 2: Arquitectura General -->
-    <section class="slide" data-title="Arquitectura">
+    <!-- Slide 2: Problema y Solución -->
+    <section class="slide" data-title="Problema y Solución" data-note="Explica en 30 segundos qué problema tenía la biblioteca antes (control manual, sin reservas ni mapa) y cómo biblioSmart lo centraliza todo en un solo aplicativo.">
       <div class="slide-inner">
-        <span class="eyebrow">01 · Arquitectura del Sistema</span>
+        <span class="eyebrow">01 · Contexto del Proyecto</span>
+        <h2>¿Qué problema resuelve <span class="accent">biblioSmart</span>?</h2>
+        <div class="grid-2">
+          <div class="card card-not">
+            <div class="card-title"><span class="badge-no">Antes (Sin el sistema)</span></div>
+            <ul>
+              <li><strong>Control manual disperso:</strong> préstamos y devoluciones anotados en hojas de cálculo o papel, propensos a errores y pérdida de fechas.</li>
+              <li><strong>Sin visibilidad en tiempo real:</strong> el estudiante no sabía si quedaban copias disponibles ni en qué sala/pasillo buscar el libro.</li>
+              <li><strong>Libros agotados sin cola:</strong> cuando un libro tenía 0 copias, no existía turno automático ni aviso al devolverse.</li>
+              <li><strong>Acceso lento o bloqueado:</strong> dependencia de un solo equipo o contenedor apagado para consultar el catálogo.</li>
+            </ul>
+          </div>
+          <div class="card card-why">
+            <div class="card-title"><span class="badge-ok">Con biblioSmart</span></div>
+            <ul>
+              <li><strong>Catálogo unificado 24/7:</strong> búsqueda por título, autor, categoría CDU o lenguaje natural desde PC o celular.</li>
+              <li><strong>Circulación automática:</strong> préstamos a +8 días hábiles, cálculo automático de mora y renovaciones en línea.</li>
+              <li><strong>Cola de reservas inteligente:</strong> si un libro está agotado, el lector se anota y el mostrador activa su turno al devolverse.</li>
+              <li><strong>Ubicación física exacta:</strong> plano interactivo de salas, pasillos y estanterías integrado.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="plain-tip"><strong>En palabras simples:</strong> biblioSmart convierte una biblioteca con procesos manuales en un aplicativo web y móvil ordenado, rápido y sin pérdidas de información.</div>
+      </div>
+    </section>
+
+    <!-- Slide 3: Arquitectura General -->
+    <section class="slide" data-title="Arquitectura" data-note="Aquí destacas que el frontend y el backend están separados: si PHP/MySQL no están encendidos, Express + SQLite mantienen la app viva automáticamente.">
+      <div class="slide-inner">
+        <span class="eyebrow">02 · Arquitectura del Sistema</span>
         <h2>Diseño desacoplado con <span class="accent">alta disponibilidad local</span></h2>
         <p class="subtitle">Se implementó una arquitectura cliente-servidor con gateway unificado para funcionar tanto con XAMPP encendido como de forma autónoma.</p>
         <div class="flow-row">
@@ -757,8 +867,36 @@
       </div>
     </section>
 
-    <!-- Slide 10: Capturas Reales -->
-    <section class="slide" data-title="Capturas del Aplicativo">
+    <!-- Slide 8: Flujo Real Paso a Paso -->
+    <section class="slide" data-title="Flujo Paso a Paso" data-note="Recorre un caso real de izquierda a derecha: el estudiante busca, si hay copias lo pide en mostrador, si no hay copias reserva, y al devolver se calcula mora y se activa el siguiente turno.">
+      <div class="slide-inner">
+        <span class="eyebrow">07 · Cómo Funciona Paso a Paso</span>
+        <h2>Recorrido real de un <span class="accent">préstamo y reserva</span></h2>
+        <p class="subtitle">Ejemplo práctico de cómo interactúan el usuario, el aplicativo web, el mostrador y la base de datos en una operación cotidiana.</p>
+        <div class="flow-row">
+          <div class="card">
+            <div class="card-title">1. Búsqueda</div>
+            <p>El lector entra desde su celular o PC, filtra por colección o busca por tema y revisa la sala y copias disponibles.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">2. Solicitud / Reserva</div>
+            <p>Si hay copias (&gt;0), solicita el préstamo en mostrador. Si está agotado (0), crea una <strong>reserva en cola</strong> con un clic.</p>
+          </div>
+          <div class="card card-why">
+            <div class="card-title">3. Validación RBAC</div>
+            <p>El backend verifica su rol, que no tenga <strong>mora activa</strong> (ej. <span class="mono">mateo.mora</span>) y registra el préstamo (+8 días hábiles).</p>
+          </div>
+          <div class="card card-why">
+            <div class="card-title">4. Devolución y Turno</div>
+            <p>Al devolver el libro, el sistema suma la copia, calcula mora si hubo retraso y activa automáticamente la reserva siguiente.</p>
+          </div>
+        </div>
+        <div class="plain-tip"><strong>Resultado:</strong> ninguna copia se pierde, nadie con mora bloqueada saca libros sin control y los libros agotados se asignan en orden justo.</div>
+      </div>
+    </section>
+
+    <!-- Slide 9: Capturas Reales -->
+    <section class="slide" data-title="Capturas del Aplicativo" data-note="Muestra las pantallas reales del aplicativo ya terminado en modo oscuro, modo claro y versión móvil.">
       <div class="slide-inner">
         <span class="eyebrow">09 · Capturas Reales del Aplicativo</span>
         <h2>Interfaz final en <span class="accent">Oscuro, Claro y Móvil</span></h2>
@@ -862,6 +1000,10 @@
       const btnTheme = document.getElementById('btnTheme');
       const themeLabel = document.getElementById('themeLabel');
       const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnToc = document.getElementById('btnToc');
+      const tocPanel = document.getElementById('tocPanel');
+      const btnNotes = document.getElementById('btnNotes');
+      const notesBar = document.getElementById('notesBar');
 
       let current = 0;
       let wheelLock = false;
@@ -875,22 +1017,44 @@
         dot.setAttribute('aria-label', `Ir a diapositiva ${idx + 1}: ${s.dataset.title || ''}`);
         dot.addEventListener('click', () => goTo(idx));
         dotsWrap.appendChild(dot);
+
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'toc-item' + (idx === 0 ? ' active' : '');
+        item.innerHTML = `<span class="mono" style="opacity:.65">${String(idx + 1).padStart(2, '0')}</span><span>${s.dataset.title || `Diapositiva ${idx + 1}`}</span>`;
+        item.addEventListener('click', () => {
+          goTo(idx);
+          tocPanel.classList.remove('open');
+        });
+        tocPanel.appendChild(item);
       });
 
       const dots = Array.from(dotsWrap.querySelectorAll('.dot'));
+      const tocItems = Array.from(tocPanel.querySelectorAll('.toc-item'));
+
+      function updateNotes() {
+        const note = slides[current].dataset.note || `Diapositiva ${current + 1}: ${slides[current].dataset.title || ''}`;
+        notesBar.innerHTML = `<strong>Guía rápida:</strong> ${note}`;
+      }
 
       function goTo(index) {
         const next = Math.max(0, Math.min(slides.length - 1, index));
         slides[current].classList.remove('active');
         dots[current].classList.remove('active');
+        tocItems[current].classList.remove('active');
         current = next;
         slides[current].classList.add('active');
         dots[current].classList.add('active');
+        tocItems[current].classList.add('active');
         counter.textContent = `${current + 1} / ${slides.length}`;
         progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
         btnPrev.disabled = current === 0;
         btnNext.disabled = current === slides.length - 1;
+        updateNotes();
       }
+
+      btnToc.addEventListener('click', () => tocPanel.classList.toggle('open'));
+      btnNotes.addEventListener('click', () => notesBar.classList.toggle('open'));
 
       btnPrev.addEventListener('click', () => goTo(current - 1));
       btnNext.addEventListener('click', () => goTo(current + 1));
