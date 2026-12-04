@@ -396,56 +396,70 @@ export default function App() {
         )}
 
         {/* Sección 3: Colecciones por Categoría */}
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-1">
-          <div className="px-3 pb-1.5 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400">
+        <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
+          <div className="px-2 flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Colecciones
             </span>
             <button
               type="button"
               onClick={() => navigateToRoute('categorias')}
-              className="text-xs font-medium text-[#287A65] dark:text-[#38a58a] hover:text-[#1f6352] dark:hover:text-[#66bfa9] hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] rounded"
+              className="text-xs font-medium text-[#0D9488] dark:text-[#2DD4BF] hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] rounded"
             >
               Ver todas
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleJumpToCategory('Todas')}
-            className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] ${
-              route === 'catalogo' && selectedCategory === 'Todas'
-                ? 'bg-[#287A65]/12 dark:bg-[#287A65]/25 text-[#287A65] dark:text-[#38a58a] font-semibold border border-[#287A65]/35'
-                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white'
-            }`}
-          >
-            <span className="truncate">Todas las colecciones</span>
-            <span className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400">
-              {libros.length}
-            </span>
-          </button>
-
-          {categorias.map((cat) => {
-            const isActiveCat = route === 'catalogo' && selectedCategory === cat.nombre;
-            return (
-              <button
-                key={cat.id_categoria}
-                type="button"
-                onClick={() => handleJumpToCategory(cat.nombre)}
-                title={cat.descripcion}
-                className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#287A65] ${
-                  isActiveCat
-                    ? 'bg-[#287A65]/12 dark:bg-[#287A65]/25 text-[#287A65] dark:text-[#38a58a] font-semibold border border-[#287A65]/35'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white'
+          <div className="flex flex-wrap gap-1.5 px-1">
+            <button
+              type="button"
+              onClick={() => handleJumpToCategory('Todas')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] ${
+                route === 'catalogo' && selectedCategory === 'Todas'
+                  ? 'bg-[#0D9488] text-white border-[#0D9488] shadow-2xs'
+                  : 'bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/60 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <span>Todas</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                  route === 'catalogo' && selectedCategory === 'Todas'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white/90 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400'
                 }`}
               >
-                <span className="truncate">{cat.nombre}</span>
-                <span className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400 shrink-0">
-                  {cat.libros_count ?? 0}
-                </span>
-              </button>
-            );
-          })}
+                {libros.length}
+              </span>
+            </button>
+
+            {categorias.map((cat) => {
+              const isActiveCat = route === 'catalogo' && selectedCategory === cat.nombre;
+              return (
+                <button
+                  key={cat.id_categoria}
+                  type="button"
+                  onClick={() => handleJumpToCategory(cat.nombre)}
+                  title={cat.descripcion}
+                  className={`inline-flex items-center gap-1.5 max-w-full px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] ${
+                    isActiveCat
+                      ? 'bg-[#0D9488] text-white border-[#0D9488] shadow-2xs'
+                      : 'bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/60 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <span className="truncate">{cat.nombre}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums shrink-0 ${
+                      isActiveCat
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white/90 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {cat.libros_count ?? 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
