@@ -326,6 +326,21 @@
       color: var(--text-body);
     }
 
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+    }
+
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
     /* Bottom Navigation */
     .hud-bottom {
       position: fixed;
@@ -663,10 +678,50 @@
       </div>
     </section>
 
-    <!-- Slide 9: Rendimiento y Accesibilidad -->
+    <!-- Slide 9: Paleta de Color -->
+    <section class="slide" data-title="Paleta de Colores">
+      <div class="slide-inner">
+        <span class="eyebrow">08 · Implementación de Paleta de Colores</span>
+        <h2>Por qué estos colores y <span class="accent">cómo se implementaron</span></h2>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">Modo Claro Limpio</div>
+            <div class="swatch-row">
+              <div class="swatch" style="background:#F6F8FA"></div>
+              <div><strong>Alabastro <span class="mono">#F6F8FA</span></strong><p>Fondo suave que evita fatiga visual y reemplaza el beige pesado (<span class="mono">#F3EBDD</span>).</p></div>
+            </div>
+            <div class="swatch-row">
+              <div class="swatch" style="background:#0F172A"></div>
+              <div><strong>Pizarra <span class="mono">#0F172A</span></strong><p>Encabezados y lectura nítida con contraste superior al 15:1.</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Modo Oscuro Neutro</div>
+            <div class="swatch-row">
+              <div class="swatch" style="background:#090D16"></div>
+              <div><strong>Obsidiana <span class="mono">#090D16</span></strong><p>Fondo profundo neutro sin tinte verdoso, ideal para uso prolongado.</p></div>
+            </div>
+            <div class="swatch-row">
+              <div class="swatch" style="background:#111827"></div>
+              <div><strong>Superficie <span class="mono">#111827</span></strong><p>Tarjetas elevadas con bordes sutiles (<span class="mono">rgba(148,163,184,0.14)</span>).</p></div>
+            </div>
+          </div>
+          <div class="card card-why">
+            <div class="card-title"><span class="badge-ok">Acento Principal</span></div>
+            <div class="swatch-row">
+              <div class="swatch" style="background:#0D9488"></div>
+              <div><strong>Teal <span class="mono">#0D9488</span> / <span class="mono">#2DD4BF</span></strong><p>Transmite calma, orden y enfoque académico; evita el azul/morado genérico de plantillas IA.</p></div>
+            </div>
+            <p><strong>Implementación:</strong> variables CSS en <span class="mono">@theme</span>, <span class="mono">:root</span> y <span class="mono">:root.dark</span> dentro de <span class="mono">src/index.css</span> con contraste WCAG AA/AAA.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 10: Rendimiento y Accesibilidad -->
     <section class="slide" data-title="Rendimiento y WCAG">
       <div class="slide-inner">
-        <span class="eyebrow">08 · Rendimiento y Accesibilidad WCAG 2.1 AA</span>
+        <span class="eyebrow">09 · Rendimiento y Accesibilidad WCAG 2.1 AA</span>
         <h2>Rápido en red local y <span class="accent">accesible para todos</span></h2>
         <div class="grid-2">
           <div class="card card-why">
@@ -689,10 +744,10 @@
       </div>
     </section>
 
-    <!-- Slide 10: Pruebas y Cierre -->
+    <!-- Slide 11: Pruebas y Cierre -->
     <section class="slide" data-title="Pruebas y Cierre">
       <div class="slide-inner">
-        <span class="eyebrow">09 · Calidad, Pruebas y Documentación</span>
+        <span class="eyebrow">10 · Calidad, Pruebas y Documentación</span>
         <h2>Proyecto verificado de extremo a extremo</h2>
         <div class="grid-4">
           <div class="card">
