@@ -151,16 +151,11 @@
     overflow-wrap: break-word;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  :where(h1, h2, h3, h4, h5, h6) {
     color: #0F172A;
   }
 
-  html.dark h1,
-  html.dark h2,
-  html.dark h3,
-  html.dark h4,
-  html.dark h5,
-  html.dark h6 {
+  html.dark :where(h1, h2, h3, h4, h5, h6) {
     color: #F8FAFC;
   }
 

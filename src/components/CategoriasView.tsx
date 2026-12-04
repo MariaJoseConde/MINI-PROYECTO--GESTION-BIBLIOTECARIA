@@ -80,10 +80,10 @@ export const CategoriasView: React.FC<CategoriasViewProps> = ({
                       aria-hidden="true"
                     />
                     <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-2 text-white">
-                      <h2 className="text-xl font-bold leading-tight">
+                      <h2 className="text-xl font-bold leading-tight !text-white drop-shadow-xs">
                         {cat.nombre}
                       </h2>
-                      <span className="badge-monday bg-white/90 text-slate-900 font-mono text-xs tabular-nums shrink-0">
+                      <span className="badge-monday !bg-white/95 !text-slate-900 font-mono text-xs tabular-nums shrink-0 shadow-xs">
                         CDU {cat.codigo_archivo}
                       </span>
                     </div>
