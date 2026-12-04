@@ -361,6 +361,8 @@ export const CatalogoView: React.FC<CatalogoViewProps> = ({
             <img
               src={resolveCategoryBannerArt(activeCategoryMeta.nombre)}
               alt={`Colección ${activeCategoryMeta.nombre}`}
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="absolute inset-0 w-full h-full object-cover"
             />

@@ -470,6 +470,8 @@ export const SalasView: React.FC<SalasViewProps> = ({
                           <img
                             src={resolveCategoryBannerArt(categoria.nombre)}
                             alt={categoria.nombre}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
