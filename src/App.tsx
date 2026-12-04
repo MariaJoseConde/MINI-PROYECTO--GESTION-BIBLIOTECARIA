@@ -870,7 +870,7 @@ export default function App() {
             }`}
           >
             <FileCheck2 className="w-4 h-4" />
-            <span>Tutoría IA</span>
+            <span>Evaluaciones</span>
           </button>
           <button
             type="button"
