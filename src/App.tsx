@@ -12,6 +12,7 @@ import {
   FileCheck2,
   Home,
   Layers,
+  Loader2,
   LogIn,
   LogOut,
   Map as MapIcon,
@@ -123,6 +124,7 @@ export default function App() {
     return 'light';
   });
   const [user, setUser] = useState<Usuario | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [libros, setLibros] = useState<Libro[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [loadingLibros, setLoadingLibros] = useState(true);
@@ -181,7 +183,8 @@ export default function App() {
         .catch(() => {
           setUser(null);
           setAuthToken(null);
-        });
+        })
+        .finally(() => setAuthChecked(true));
 
       await Promise.all([authPromise, fetchCatalogAndCategories()]);
     }
@@ -527,6 +530,44 @@ export default function App() {
     </div>
   );
 
+  if (!authChecked) {
+    return (
+      <div className={`min-h-screen flex items-center justify-center ${theme === 'dark' ? 'dark bg-[#090D16] text-slate-100' : 'bg-[#F6F8FA] text-slate-900'} font-sans`}>
+        <div className="flex items-center gap-3 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <Loader2 className="w-5 h-5 animate-spin text-[#0D9488] dark:text-[#2DD4BF]" />
+          <span>Verificando acceso a biblioSmart...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className={`${theme === 'dark' ? 'dark bg-[#090D16] text-slate-100' : 'bg-[#F6F8FA] text-slate-900'} font-sans`}>
+          <Suspense
+            fallback={
+              <div className="min-h-screen flex items-center justify-center">
+                <Loader2 className="w-6 h-6 animate-spin text-[#0D9488] dark:text-[#2DD4BF]" />
+              </div>
+            }
+          >
+            <LoginModal
+              open
+              required
+              onClose={() => {}}
+              onSuccess={handleLoginSuccess}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+            />
+          </Suspense>
+          <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+          <AccessibilityMenu />
+        </div>
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       {/* Enlace de accesibilidad para saltar al contenido principal (WCAG 2.4.1) */}
@@ -534,7 +575,7 @@ export default function App() {
         Saltar al contenido principal
       </a>
 
-      <div className={`min-h-screen flex overflow-x-clip ${theme === 'dark' ? 'dark bg-[#0b161e] text-slate-100' : 'bg-[#F3EBDD] text-slate-800'} font-sans relative`}>
+      <div className={`min-h-screen flex overflow-x-clip ${theme === 'dark' ? 'dark bg-[#090D16] text-slate-100' : 'bg-[#F6F8FA] text-slate-900'} font-sans relative`}>
 
         {/* Barra Lateral Izquierda (Escritorio) */}
         <aside className="no-print hidden lg:flex lg:flex-col lg:w-68 lg:shrink-0 glass-sidebar sticky top-0 h-screen">

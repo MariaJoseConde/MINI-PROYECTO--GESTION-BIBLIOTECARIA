@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, LogIn, UserPlus, X } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Moon, Sun, UserPlus, X } from 'lucide-react';
 import { apiClient, ApiRequestError, setAuthToken } from '../lib/apiClient.ts';
 import { LIBRARY_MEDIA } from '../lib/mediaAssets.ts';
 import type { Usuario } from '../types/sgbi.ts';
@@ -8,6 +8,9 @@ interface LoginModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess: (user: Usuario) => void;
+  required?: boolean;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
 }
 
 const DEMO_ACCOUNTS = [
@@ -41,7 +44,14 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
-export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose, onSuccess }) => {
+export const LoginModal: React.FC<LoginModalProps> = ({
+  open,
+  onClose,
+  onSuccess,
+  required = false,
+  theme = 'dark',
+  onToggleTheme,
+}) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [documento, setDocumento] = useState('');
   const [nombreCompleto, setNombreCompleto] = useState('');
@@ -142,12 +152,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose, onSuccess
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-3 sm:p-6"
-      role="dialog"
-      aria-modal="true"
+      className={
+        required
+          ? 'min-h-screen w-full flex items-center justify-center bg-[#F6F8FA] dark:bg-[#090D16] p-3 sm:p-6 transition-colors'
+          : 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-3 sm:p-6'
+      }
+      role={required ? 'main' : 'dialog'}
+      aria-modal={required ? undefined : true}
       aria-labelledby="login-modal-title"
     >
-      <div className="w-full max-w-4xl rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] max-h-[94vh] overflow-y-auto">
+      <div className="w-full max-w-4xl rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] max-h-[95vh] overflow-y-auto">
         {/* Panel Izquierdo: Fotografía institucional */}
         <div className="hidden md:flex md:col-span-5 relative flex-col justify-end p-6 bg-slate-900 overflow-hidden">
           <img
@@ -195,14 +209,29 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose, onSuccess
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                aria-label="Cerrar panel de acceso"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onToggleTheme && (
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+                    title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+                    className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  </button>
+                )}
+                {!required && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                    aria-label="Cerrar panel de acceso"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Selector Iniciar Sesión / Crear Cuenta */}
