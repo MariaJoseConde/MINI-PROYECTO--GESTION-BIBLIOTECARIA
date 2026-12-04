@@ -341,6 +341,45 @@
       flex-shrink: 0;
     }
 
+    .shot-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1.25fr 0.72fr;
+      gap: clamp(10px, 1.5vw, 18px);
+      align-items: stretch;
+    }
+
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shot-card img {
+      width: 100%;
+      height: clamp(170px, 38vh, 330px);
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .shot-caption {
+      font-size: clamp(11px, 0.95vw, 13px);
+      font-weight: 600;
+      color: var(--text);
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .shot-grid { grid-template-columns: 1fr; }
+      .shot-card img { height: 150px; }
+    }
+
     /* Bottom Navigation */
     .hud-bottom {
       position: fixed;
@@ -718,10 +757,32 @@
       </div>
     </section>
 
-    <!-- Slide 10: Rendimiento y Accesibilidad -->
+    <!-- Slide 10: Capturas Reales -->
+    <section class="slide" data-title="Capturas del Aplicativo">
+      <div class="slide-inner">
+        <span class="eyebrow">09 · Capturas Reales del Aplicativo</span>
+        <h2>Interfaz final en <span class="accent">Oscuro, Claro y Móvil</span></h2>
+        <div class="shot-grid">
+          <figure class="shot-card">
+            <img src="./slides-img/catalogo-dark.jpg" alt="Catálogo biblioSmart en modo oscuro" />
+            <figcaption class="shot-caption">Escritorio · Modo Oscuro (#090D16)</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="./slides-img/catalogo-light.jpg" alt="Catálogo biblioSmart en modo claro" />
+            <figcaption class="shot-caption">Escritorio · Modo Claro (#F6F8FA)</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="./slides-img/salas-mobile.png" alt="Vista móvil responsive de Salas y Pasillos" />
+            <figcaption class="shot-caption">Móvil · Responsive</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 11: Rendimiento y Accesibilidad -->
     <section class="slide" data-title="Rendimiento y WCAG">
       <div class="slide-inner">
-        <span class="eyebrow">09 · Rendimiento y Accesibilidad WCAG 2.1 AA</span>
+        <span class="eyebrow">10 · Rendimiento y Accesibilidad WCAG 2.1 AA</span>
         <h2>Rápido en red local y <span class="accent">accesible para todos</span></h2>
         <div class="grid-2">
           <div class="card card-why">
@@ -744,10 +805,10 @@
       </div>
     </section>
 
-    <!-- Slide 11: Pruebas y Cierre -->
+    <!-- Slide 12: Pruebas y Cierre -->
     <section class="slide" data-title="Pruebas y Cierre">
       <div class="slide-inner">
-        <span class="eyebrow">10 · Calidad, Pruebas y Documentación</span>
+        <span class="eyebrow">11 · Calidad, Pruebas y Documentación</span>
         <h2>Proyecto verificado de extremo a extremo</h2>
         <div class="grid-4">
           <div class="card">
