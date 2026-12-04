@@ -31,12 +31,12 @@ interface CatalogoViewProps {
 }
 
 const PASTEL_PALETTES = [
-  { bg: 'bg-[#F3EBDD] dark:bg-[#132733]', text: 'text-[#183B4E] dark:text-slate-100', border: 'border-[#e3d5bf] dark:border-[#1e3c4f]', badge: 'bg-[#ffffff] dark:bg-[#1b3647] text-[#183B4E] dark:text-slate-200' },
-  { bg: 'bg-[#e6f4f0] dark:bg-[#0f2922]', text: 'text-[#183B4E] dark:text-emerald-100', border: 'border-[#bfe3d8] dark:border-[#1a4a3e]', badge: 'bg-[#ffffff] dark:bg-[#153e34] text-[#287A65] dark:text-emerald-200' },
-  { bg: 'bg-[#e8eff3] dark:bg-[#142e3d]', text: 'text-[#183B4E] dark:text-cyan-100', border: 'border-[#c5d8e2] dark:border-[#1f455b]', badge: 'bg-[#ffffff] dark:bg-[#1c3f53] text-[#183B4E] dark:text-cyan-200' },
-  { bg: 'bg-[#faf6ee] dark:bg-[#162b37]', text: 'text-[#183B4E] dark:text-slate-100', border: 'border-[#ebdcc9] dark:border-[#234559]', badge: 'bg-[#ffffff] dark:bg-[#1d3d4f] text-[#183B4E] dark:text-slate-200' },
-  { bg: 'bg-[#edf7f4] dark:bg-[#0d2620]', text: 'text-[#183B4E] dark:text-teal-100', border: 'border-[#cbebe0] dark:border-[#19483c]', badge: 'bg-[#ffffff] dark:bg-[#153d33] text-[#287A65] dark:text-teal-200' },
-  { bg: 'bg-[#f5efe4] dark:bg-[#132836]', text: 'text-[#183B4E] dark:text-slate-100', border: 'border-[#e3d5bf] dark:border-[#224458]', badge: 'bg-[#ffffff] dark:bg-[#1b3b4d] text-[#183B4E] dark:text-slate-200' },
+  { bg: 'bg-slate-50/90 dark:bg-slate-800/60', text: 'text-slate-900 dark:text-slate-100', border: 'border-slate-200/80 dark:border-slate-700/60', badge: 'bg-white dark:bg-slate-900/70 text-slate-800 dark:text-slate-200' },
+  { bg: 'bg-teal-50/75 dark:bg-teal-950/40', text: 'text-slate-900 dark:text-teal-100', border: 'border-teal-200/70 dark:border-teal-800/50', badge: 'bg-white dark:bg-teal-900/60 text-teal-700 dark:text-teal-200' },
+  { bg: 'bg-sky-50/75 dark:bg-sky-950/40', text: 'text-slate-900 dark:text-sky-100', border: 'border-sky-200/70 dark:border-sky-800/50', badge: 'bg-white dark:bg-sky-900/60 text-sky-700 dark:text-sky-200' },
+  { bg: 'bg-emerald-50/70 dark:bg-emerald-950/40', text: 'text-slate-900 dark:text-emerald-100', border: 'border-emerald-200/70 dark:border-emerald-800/50', badge: 'bg-white dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-200' },
+  { bg: 'bg-indigo-50/70 dark:bg-indigo-950/40', text: 'text-slate-900 dark:text-indigo-100', border: 'border-indigo-200/70 dark:border-indigo-800/50', badge: 'bg-white dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200' },
+  { bg: 'bg-amber-50/65 dark:bg-amber-950/35', text: 'text-slate-900 dark:text-amber-100', border: 'border-amber-200/70 dark:border-amber-800/50', badge: 'bg-white dark:bg-amber-900/60 text-amber-800 dark:text-amber-200' },
 ];
 
 export const CatalogoView: React.FC<CatalogoViewProps> = ({
