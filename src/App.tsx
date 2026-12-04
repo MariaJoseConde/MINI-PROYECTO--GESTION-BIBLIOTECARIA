@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -407,7 +407,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateToRoute('categorias')}
-              className="text-xs font-medium text-[#0D9488] dark:text-[#2DD4BF] hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] rounded"
+              className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
             >
               Ver todas
             </button>
@@ -417,9 +417,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleJumpToCategory('Todas')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 route === 'catalogo' && selectedCategory === 'Todas'
-                  ? 'bg-[#0D9488] text-white border-[#0D9488] shadow-2xs'
+                  ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-2xs'
                   : 'bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/60 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -443,9 +443,9 @@ export default function App() {
                   type="button"
                   onClick={() => handleJumpToCategory(cat.nombre)}
                   title={cat.descripcion}
-                  className={`inline-flex items-center gap-1.5 max-w-full px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] ${
+                  className={`inline-flex items-center gap-1.5 max-w-full px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                     isActiveCat
-                      ? 'bg-[#0D9488] text-white border-[#0D9488] shadow-2xs'
+                      ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-2xs'
                       : 'bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/60 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -532,9 +532,9 @@ export default function App() {
 
   if (!authChecked) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${theme === 'dark' ? 'dark bg-[#090D16] text-slate-100' : 'bg-[#F6F8FA] text-slate-900'} font-sans`}>
+      <div className={`min-h-screen flex items-center justify-center ${theme === 'dark' ? 'dark bg-[#0B1120] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'} font-sans`}>
         <div className="flex items-center gap-3 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <Loader2 className="w-5 h-5 animate-spin text-[#0D9488] dark:text-[#2DD4BF]" />
+          <Loader2 className="w-5 h-5 animate-spin text-[#2563EB] dark:text-[#60A5FA]" />
           <span>Verificando acceso a biblioSmart...</span>
         </div>
       </div>
@@ -544,11 +544,11 @@ export default function App() {
   if (!user) {
     return (
       <MotionConfig reducedMotion="user">
-        <div className={`${theme === 'dark' ? 'dark bg-[#090D16] text-slate-100' : 'bg-[#F6F8FA] text-slate-900'} font-sans`}>
+        <div className={`${theme === 'dark' ? 'dark bg-[#0B1120] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'} font-sans`}>
           <Suspense
             fallback={
               <div className="min-h-screen flex items-center justify-center">
-                <Loader2 className="w-6 h-6 animate-spin text-[#0D9488] dark:text-[#2DD4BF]" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#2563EB] dark:text-[#60A5FA]" />
               </div>
             }
           >
@@ -575,7 +575,7 @@ export default function App() {
         Saltar al contenido principal
       </a>
 
-      <div className={`min-h-screen flex overflow-x-clip ${theme === 'dark' ? 'dark bg-[#090D16] text-slate-100' : 'bg-[#F6F8FA] text-slate-900'} font-sans relative`}>
+      <div className={`min-h-screen flex overflow-x-clip ${theme === 'dark' ? 'dark bg-[#0B1120] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'} font-sans relative`}>
 
         {/* Barra Lateral Izquierda (Escritorio) */}
         <aside className="no-print hidden lg:flex lg:flex-col lg:w-68 lg:shrink-0 glass-sidebar sticky top-0 h-screen">

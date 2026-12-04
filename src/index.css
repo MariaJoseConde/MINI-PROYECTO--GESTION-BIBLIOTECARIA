@@ -3,44 +3,44 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Paleta Moderna biblioSmart (Claro y Oscuro):
-     - Esmeralda / Teal (#0D9488): Acento principal, botones y estados activos
-     - Pizarra Profunda (#0F172A): Tipografía y encabezados en modo claro
-     - Alabastro (#F6F8FA): Fondo principal limpio en modo claro
-     - Blanco (#FFFFFF): Tarjetas, formularios y superficies elevadas
+  /* Paleta Editorial Académica biblioSmart (Claro y Oscuro):
+     - Azul Zafiro (#2563EB): Color principal, botones, navegación y estados activos
+     - Tinta Profunda (#0F172A): Tipografía y encabezados en modo claro
+     - Papel Suave (#F8FAFC): Fondo limpio en modo claro
+     - Azul Medianoche (#0B1120): Fondo elegante en modo oscuro
   */
-  --color-primary: #0D9488;
-  --color-primary-hover: #0F766E;
-  --color-primary-light: #CCFBF1;
-  --color-primary-border: #99F6E4;
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-light: #EFF6FF;
+  --color-primary-border: #BFDBFE;
 
   --color-petroleo: #0F172A;
   --color-petroleo-hover: #1E293B;
   --color-petroleo-light: #F1F5F9;
   --color-petroleo-border: #CBD5E1;
 
-  --color-esmeralda: #0D9488;
-  --color-esmeralda-hover: #0F766E;
-  --color-esmeralda-light: #CCFBF1;
-  --color-esmeralda-border: #99F6E4;
+  --color-esmeralda: #2563EB;
+  --color-esmeralda-hover: #1D4ED8;
+  --color-esmeralda-light: #EFF6FF;
+  --color-esmeralda-border: #BFDBFE;
 
-  --color-beige: #F6F8FA;
-  --color-beige-subtle: #F8FAFC;
+  --color-beige: #F8FAFC;
+  --color-beige-subtle: #F1F5F9;
   --color-beige-strong: #E2E8F0;
   --color-beige-border: #CBD5E1;
 
-  /* Aliasing utilidades heredadas que usan indigo -> hacia Esmeralda/Teal */
-  --color-indigo-50: #F0FDFA;
-  --color-indigo-100: #CCFBF1;
-  --color-indigo-200: #99F6E4;
-  --color-indigo-300: #5EEAD4;
-  --color-indigo-400: #2DD4BF;
-  --color-indigo-500: #14B8A6;
-  --color-indigo-600: #0D9488;
-  --color-indigo-700: #0F766E;
-  --color-indigo-800: #115E59;
-  --color-indigo-900: #134E4A;
-  --color-indigo-950: #042F2E;
+  /* Escala principal Zafiro */
+  --color-indigo-50: #EFF6FF;
+  --color-indigo-100: #DBEAFE;
+  --color-indigo-200: #BFDBFE;
+  --color-indigo-300: #93C5FD;
+  --color-indigo-400: #60A5FA;
+  --color-indigo-500: #3B82F6;
+  --color-indigo-600: #2563EB;
+  --color-indigo-700: #1D4ED8;
+  --color-indigo-800: #1E40AF;
+  --color-indigo-900: #1E3A8A;
+  --color-indigo-950: #172554;
 
   /* Text & Structure */
   --color-text-main: #0F172A;
@@ -50,7 +50,7 @@
   --color-border-strong: rgba(15, 23, 42, 0.16);
 
   /* Surfaces */
-  --color-canvas: #F6F8FA;
+  --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
 
   /* Educational Semantic States */
@@ -74,14 +74,14 @@
 
 :root {
   color-scheme: light dark;
-  --color-canvas: #F6F8FA;
+  --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* Glassmorphism Design Tokens (Light Mode - Limpio y Luminoso) */
-  --glass-bg: rgba(255, 255, 255, 0.88);
-  --glass-bg-subtle: rgba(241, 245, 249, 0.82);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.96);
+  /* Glassmorphism Design Tokens (Light Mode - Papel Editorial) */
+  --glass-bg: rgba(255, 255, 255, 0.90);
+  --glass-bg-subtle: rgba(241, 245, 249, 0.85);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.98);
   --glass-border: rgba(15, 23, 42, 0.09);
   --glass-border-subtle: rgba(15, 23, 42, 0.06);
   --glass-border-highlight: rgba(255, 255, 255, 0.95);
@@ -89,7 +89,7 @@
   --glass-blur-sm: 8px;
   --glass-blur-lg: 24px;
   --glass-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 4px -1px rgba(15, 23, 42, 0.03);
-  --glass-shadow-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  --glass-shadow-hover: 0 12px 28px -4px rgba(37, 99, 235, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
   --glass-shadow-modal: 0 24px 64px -12px rgba(15, 23, 42, 0.16), 0 8px 24px -4px rgba(15, 23, 42, 0.06);
   --glass-radius: 12px;
   --glass-radius-lg: 14px;
@@ -106,18 +106,18 @@
 
 :root.dark {
   color-scheme: dark;
-  --color-canvas: #090D16; /* Pizarra obsidiana limpia */
-  --color-surface: #111827; /* Superficie oscura neutra */
+  --color-canvas: #0B1120; /* Azul medianoche editorial */
+  --color-surface: #111827; /* Superficie oscura */
   --color-text-main: #F8FAFC;
   --color-text-body: #CBD5E1;
   --color-text-muted: #94A3B8;
   --color-border-subtle: rgba(148, 163, 184, 0.12);
   --color-border-strong: rgba(148, 163, 184, 0.22);
 
-  /* Glassmorphism Design Tokens (Dark Mode - Neutro y Contrastado) */
-  --glass-bg: rgba(17, 24, 39, 0.84);
-  --glass-bg-subtle: rgba(30, 41, 59, 0.60);
-  --glass-bg-elevated: rgba(30, 41, 59, 0.92);
+  /* Glassmorphism Design Tokens (Dark Mode - Medianoche) */
+  --glass-bg: rgba(17, 24, 39, 0.86);
+  --glass-bg-subtle: rgba(30, 41, 59, 0.65);
+  --glass-bg-elevated: rgba(22, 32, 50, 0.94);
   --glass-border: rgba(148, 163, 184, 0.14);
   --glass-border-subtle: rgba(148, 163, 184, 0.08);
   --glass-border-highlight: rgba(255, 255, 255, 0.14);
@@ -181,7 +181,7 @@
 
   /* Accessible focus indicators */
   :focus-visible {
-    outline: 2px solid #0D9488 !important;
+    outline: 2px solid #2563EB !important;
     outline-offset: 2px !important;
   }
 
@@ -383,8 +383,8 @@ html.font-accessible {
 .glass-input:focus,
 .input-monday:focus {
   background-color: #ffffff !important;
-  border-color: #0D9488 !important;
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
 html.dark .glass-input,
@@ -395,17 +395,17 @@ html.dark .input-monday {
 
 html.dark .glass-input:focus,
 html.dark .input-monday:focus {
-  border-color: #2DD4BF !important;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22);
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22);
 }
 
-/* Botones Accesibles - Teal Esmeralda (#0D9488) para acciones principales */
+/* Botones Accesibles - Azul Zafiro (#2563EB) para acciones principales */
 .btn-primary-pill,
 .btn-primary {
   min-height: 44px;
   min-width: 44px;
   border-radius: 9999px;
-  background-color: #0D9488;
+  background-color: #2563EB;
   color: #ffffff;
   font-family: var(--font-sans);
   font-weight: 500;
@@ -415,14 +415,14 @@ html.dark .input-monday:focus {
   justify-content: center;
   gap: 8px;
   border: 1px solid transparent;
-  box-shadow: 0 4px 14px -2px rgba(13, 148, 136, 0.30);
+  box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.30);
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
   cursor: pointer;
 }
 .btn-primary-pill:hover,
 .btn-primary:hover {
-  background-color: #0F766E;
-  box-shadow: 0 6px 20px -2px rgba(13, 148, 136, 0.40);
+  background-color: #1D4ED8;
+  box-shadow: 0 6px 20px -2px rgba(37, 99, 235, 0.40);
 }
 .btn-primary-pill:active,
 .btn-primary:active {
@@ -452,8 +452,8 @@ html.dark .input-monday:focus {
 .btn-outline-pill:hover,
 .btn-outline:hover {
   background-color: var(--glass-bg-elevated);
-  border-color: #0D9488;
-  color: #0D9488;
+  border-color: #2563EB;
+  color: #2563EB;
 }
 html.dark .btn-outline-pill,
 html.dark .btn-outline {
@@ -461,7 +461,7 @@ html.dark .btn-outline {
 }
 html.dark .btn-outline-pill:hover,
 html.dark .btn-outline:hover {
-  border-color: #2DD4BF;
+  border-color: #60A5FA;
   color: #ffffff;
 }
 
@@ -469,29 +469,34 @@ html.dark .btn-outline:hover {
 /* MODO OSCURO: CONTRASTE Y ACCESIBILIDAD UNIVERSAL (WCAG AA)*/
 /* ========================================================= */
 
-/* Remapeo de paleta heredada a la nueva paleta moderna (Modo Claro y Oscuro) */
-.bg-\[\#F3EBDD\] {
-  background-color: #F6F8FA !important;
+/* Remapeo de paleta heredada a la nueva paleta Azul Zafiro (Modo Claro y Oscuro) */
+.bg-\[\#F3EBDD\],
+.bg-\[\#F6F8FA\] {
+  background-color: #F8FAFC !important;
 }
-.bg-\[\#287A65\] {
-  background-color: #0D9488 !important;
+.bg-\[\#287A65\],
+.bg-\[\#0D9488\] {
+  background-color: #2563EB !important;
 }
-.hover\:bg-\[\#1f6352\]:hover {
-  background-color: #0F766E !important;
+.hover\:bg-\[\#1f6352\]:hover,
+.hover\:bg-\[\#0F766E\]:hover {
+  background-color: #1D4ED8 !important;
 }
 .text-\[\#183B4E\] {
   color: #0F172A !important;
 }
-.text-\[\#287A65\] {
-  color: #0D9488 !important;
+.text-\[\#287A65\],
+.text-\[\#0D9488\] {
+  color: #2563EB !important;
 }
 
 /* Superficies y contenedores semitransparentes en modo oscuro */
 html.dark .bg-\[\#ffffff\] {
   background-color: var(--glass-bg) !important;
 }
-html.dark .bg-\[\#F3EBDD\] {
-  background-color: #090D16 !important;
+html.dark .bg-\[\#F3EBDD\],
+html.dark .bg-\[\#F6F8FA\] {
+  background-color: #0B1120 !important;
 }
 html.dark .bg-\[\#f5f6f8\] {
   background-color: rgba(30, 41, 59, 0.6) !important;
@@ -509,10 +514,13 @@ html.dark .text-\[\#183B4E\] {
   color: #f8fafc !important;
 }
 
-/* Teal luminoso accesible sobre fondos oscuros (WCAG AA >= 7:1) */
+/* Azul Zafiro luminoso accesible sobre fondos oscuros (WCAG AA >= 7:1) */
 html.dark .text-\[\#287A65\],
-html.dark .text-\[\#0D9488\] {
-  color: #2DD4BF !important;
+html.dark .text-\[\#0D9488\],
+html.dark .text-\[\#38a58a\],
+html.dark .text-\[\#2DD4BF\],
+html.dark .text-\[\#52d1b2\] {
+  color: #60A5FA !important;
 }
 
 /* Textos secundarios y metadatos en modo oscuro (WCAG AA >= 7:1) */
@@ -630,12 +638,12 @@ html.dark select option {
 }
 
 .gradient-hero-text {
-  color: #287A65;
+  color: #2563EB;
   font-weight: 600;
 }
 
 .prism-mark-circle {
-  background-color: #287A65;
+  background-color: #2563EB;
 }
 
 @media print {

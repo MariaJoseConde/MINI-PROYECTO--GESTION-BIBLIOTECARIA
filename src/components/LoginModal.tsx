@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Eye, EyeOff, LogIn, Moon, Sun, UserPlus, X } from 'lucide-react';
 import { apiClient, ApiRequestError, setAuthToken } from '../lib/apiClient.ts';
 import { LIBRARY_MEDIA } from '../lib/mediaAssets.ts';
@@ -148,13 +148,13 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   }
 
   const fieldClass =
-    'w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/90 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9488] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#0D9488]/20 transition-colors';
+    'w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/90 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:ring-2 focus:ring-[#2563EB]/20 transition-colors';
 
   return (
     <div
       className={
         required
-          ? 'min-h-screen w-full flex items-center justify-center bg-[#F6F8FA] dark:bg-[#090D16] p-3 sm:p-6 transition-colors'
+          ? 'min-h-screen w-full flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1120] p-3 sm:p-6 transition-colors'
           : 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-3 sm:p-6'
       }
       role={required ? 'main' : 'dialog'}
@@ -192,11 +192,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             {/* Cabecera del panel */}
             <div className="flex items-start justify-between gap-3 mb-5">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#0D9488] text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-9 h-9 rounded-xl bg-[#2563EB] text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-xs">
                   b
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#0D9488] dark:text-[#2DD4BF]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                     biblioSmart
                   </div>
                   <h2 id="login-modal-title" className="text-lg font-bold text-slate-900 dark:text-white leading-tight">
@@ -356,7 +356,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-[44px] rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                className="w-full min-h-[44px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
               >
                 {mode === 'login' ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
                 {loading
@@ -375,7 +375,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
                 Cuentas demo por rol{' '}
                 <span className="font-normal text-slate-500 dark:text-slate-400">
-                  (contraseña: <code className="font-mono text-[#0D9488] dark:text-[#2DD4BF]">sgbi2026</code>)
+                  (contraseña: <code className="font-mono text-[#2563EB] dark:text-[#60A5FA]">sgbi2026</code>)
                 </span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -384,17 +384,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     key={acc.email}
                     type="button"
                     onClick={() => fillDemo(acc.email)}
-                    className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70 p-2.5 hover:border-[#0D9488] dark:hover:border-[#2DD4BF] hover:bg-teal-50/50 dark:hover:bg-teal-950/30 transition-all group cursor-pointer"
+                    className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70 p-2.5 hover:border-[#2563EB] dark:hover:border-[#60A5FA] hover:bg-blue-50/60 dark:hover:bg-blue-950/30 transition-all group cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#0D9488] dark:group-hover:text-[#2DD4BF]">
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA]">
                         {acc.label}
                       </span>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${acc.badgeClass}`}>
                         {acc.role}
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono text-[#0D9488] dark:text-[#2DD4BF] mt-0.5 truncate">
+                    <div className="text-[11px] font-mono text-[#2563EB] dark:text-[#60A5FA] mt-0.5 truncate">
                       {acc.email}
                     </div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
