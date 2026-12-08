@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -6,6 +6,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRightLeft,
+  ArrowUp,
   BookOpen,
   BookmarkCheck,
   ChevronRight,
@@ -17,6 +18,7 @@ import {
   LogOut,
   Map as MapIcon,
   Menu,
+  RefreshCw,
   SlidersHorizontal,
   Sun,
   X,
@@ -135,6 +137,7 @@ export default function App() {
   const [selectedLibro, setSelectedLibro] = useState<Libro | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef(1);
 
@@ -206,6 +209,12 @@ export default function App() {
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 360);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -562,6 +571,18 @@ export default function App() {
             />
           </Suspense>
           <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+
+        {showScrollTop && (
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Volver arriba"
+            title="Volver arriba"
+            className="no-print fixed bottom-20 lg:bottom-20 right-4 z-30 w-10 h-10 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+          >
+            <ArrowUp className="w-4 h-4" />
+          </button>
+        )}
           <AccessibilityMenu />
         </div>
       </MotionConfig>
@@ -678,6 +699,35 @@ export default function App() {
               )}
             </div>
           </header>
+
+          {/* Barra superior de estado en escritorio */}
+          <div className="no-print hidden lg:flex items-center justify-between gap-4 glass-nav sticky top-0 z-20 px-8 py-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {ROUTE_LABELS[route]?.section}
+              </span>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+              <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {ROUTE_LABELS[route]?.label}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={fetchCatalogAndCategories}
+                disabled={loadingLibros}
+                title="Actualizar catálogo y colecciones"
+                className="min-h-[36px] px-3 rounded-lg border border-slate-200/80 dark:border-slate-700/70 bg-white/70 dark:bg-slate-800/70 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#2563EB] dark:hover:border-[#60A5FA] inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingLibros ? 'animate-spin' : ''}`} />
+                <span>Actualizar</span>
+              </button>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-[#60A5FA] border border-blue-200/70 dark:border-blue-800/60">
+                {user.rol}
+              </span>
+            </div>
+          </div>
 
           {/* Contenido de la Ruta Activa protegido con ErrorBoundary y Suspense */}
           <main id="main-content" tabIndex={-1} className="flex-1 max-w-[1200px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-24 lg:py-7 lg:pb-8 focus:outline-none">
@@ -841,6 +891,18 @@ export default function App() {
         </Suspense>
 
         <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+
+        {showScrollTop && (
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Volver arriba"
+            title="Volver arriba"
+            className="no-print fixed bottom-20 lg:bottom-20 right-4 z-30 w-10 h-10 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+          >
+            <ArrowUp className="w-4 h-4" />
+          </button>
+        )}
 
         {/* Barra de navegación inferior estilo aplicativo móvil */}
         <nav
