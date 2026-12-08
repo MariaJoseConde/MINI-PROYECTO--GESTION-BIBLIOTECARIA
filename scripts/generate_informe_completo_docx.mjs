@@ -160,6 +160,18 @@ const doc = new Document({
           ["Control de Versiones (Git)", "Solo rama main", "Ramas DEV y QA cerradas y eliminadas en GitHub"],
         ],
       ),
+
+      h1("8. Roles, Responsabilidades y Funciones (RBAC)"),
+      p("El sistema implementa Control de Acceso Basado en Roles (RBAC) tanto en la interfaz del frontend como en cada endpoint del backend PHP/Express:"),
+      makeTable(
+        ["Rol", "Cuenta Demo", "Responsabilidades y Funciones", "Restricciones"],
+        [
+          ["ADMIN (Bibliotecario)", "admin@sgbi.edu", "Control total: catálogo, evaluaciones, salas, mostrador (préstamos +8 días, devoluciones, mora, reservas) y panel de administración (CRUD libros/autores/categorías/usuarios, respaldo .db, CSV y auditoría).", "Ninguna."],
+          ["DOCENTE", "docente@sgbi.edu", "Consulta de catálogo y salas, generación/gestión de evaluaciones de lectura, visualización de clave docente, y gestión de sus préstamos/reservas.", "Sin acceso a Mostrador ni Administración."],
+          ["LECTOR (Estudiante)", "lector@sgbi.edu", "Consulta de catálogo y salas, realización de evaluaciones en modo estudiante, reserva de libros agotados, cancelación de reservas y renovación en línea (hasta 2 veces).", "No crea evaluaciones; sin acceso a Mostrador ni Administración."],
+          ["LECTOR (Mora Demo)", "mateo.mora@sgbi.edu", "Consulta de catálogo y salas para verificar disponibilidad.", "Bloqueado para nuevos préstamos o reservas por mora activa."],
+        ],
+      ),
     ],
   }],
 });
