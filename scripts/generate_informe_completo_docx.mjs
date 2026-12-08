@@ -1,6 +1,6 @@
 /**
- * Generador de Informe Técnico Detallado en Word (.docx)
- * biblioSmart - Cómo se realizó, qué se utilizó, qué se implementó y por qué
+ * Generador de Informe Técnico Detallado en Word (.docx) por Áreas Separadas
+ * biblioSmart - Sistema de Gestión Bibliotecaria Integral (SGBI)
  */
 
 import {
@@ -44,7 +44,7 @@ const h1 = (text) => new Paragraph({
 
 const h2 = (text) => new Paragraph({
   heading: HeadingLevel.HEADING_2,
-  spacing: { before: 160, after: 60 },
+  spacing: { before: 140, after: 60 },
   children: [new TextRun({ text, bold: true, size: 23, color: DARK, font: "Calibri" })],
 });
 
@@ -97,60 +97,73 @@ const doc = new Document({
     properties: {
       page: { margin: { top: convertInchesToTwip(0.8), bottom: convertInchesToTwip(0.8), left: convertInchesToTwip(0.85), right: convertInchesToTwip(0.85) } },
     },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "biblioSmart · Informe Técnico Detallado del Mini Proyecto", size: 17, color: MUTED, font: "Calibri" })] })] }) },
-    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Sistema de Gestión Bibliotecaria Integral (SGBI) · Arquitectura, Implementación y Decisiones", size: 17, color: MUTED, font: "Calibri" })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "biblioSmart · Informe Técnico por Áreas", size: 17, color: MUTED, font: "Calibri" })] })] }) },
+    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Sistema de Gestión Bibliotecaria Integral (SGBI) · Documentación Técnica", size: 17, color: MUTED, font: "Calibri" })] })] }) },
     children: [
-      title("biblioSmart · Informe Técnico Detallado"),
-      subtitle("Cómo se realizó el mini proyecto, qué se utilizó, qué se implementó y por qué"),
+      title("biblioSmart · Informe Técnico por Áreas"),
+      subtitle("Descripción detallada de cada capa: qué se escogió, qué se implementó y por qué"),
       meta("Repositorio: MariaJoseConde/MINI-PROYECTO--GESTION-BIBLIOTECARIA (rama main)"),
-      meta("Aplicativo Web y Móvil · API RESTful PHP 8.2 + Express · Base de Datos Dual MySQL / SQLite WAL"),
 
-      h1("1. Propósito del Proyecto y Problema Resuelto"),
-      p("biblioSmart nació para reemplazar los procesos manuales de una biblioteca tradicional (registros en papel o Excel, desconocimiento de copias disponibles en tiempo real, ausencia de turnos para libros agotados y falta de ubicación física en salas) por un aplicativo web y móvil centralizado, rápido y seguro."),
+      h1("1. Frontend (Interfaz de Usuario)"),
+      h2("Opción escogida"),
+      p("React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Lucide React + Motion."),
+      h2("Por qué se escogió y por qué no otras opciones"),
+      bullet("React 19 + TypeScript", "Permite construir componentes modulares (Catálogo, Mostrador, Salas, Evaluaciones, Admin) con tipado estricto (tsc --noEmit) que previene errores antes de ejecutar."),
+      bullet("Vite 8", "Empaqueta la aplicación en segundos y divide el código en chunks (vendor-react, vendor-motion, vendor-icons) para acelerar la carga en red local."),
+      bullet("Tailwind CSS v4", "Facilita mantener un sistema de diseño coherente para tema claro y oscuro sin escribir miles de líneas de CSS repetitivo."),
+      bullet("Por qué no Bootstrap, jQuery, Angular o Next.js", "jQuery/Bootstrap generan manipulación manual del DOM y estilos rígidos; Angular y Next.js añaden complejidad innecesaria cuando ya existe un backend REST propio en PHP."),
 
-      h1("2. Cómo se Construyó: Arquitectura Desacoplada"),
-      p("Se diseñó una arquitectura cliente-servidor en cuatro capas para garantizar que el sistema funcione tanto con XAMPP encendido como de manera autónoma sin depender de contenedores Docker:"),
-      bullet("1. Cliente SPA (src/)", "Desarrollado con React 19, TypeScript y Tailwind CSS v4. Consume exclusivamente rutas /api/* a través de src/lib/apiClient.ts con tokens JWT Bearer."),
-      bullet("2. Gateway y Respaldo Node/Express (server.ts)", "Corre en el puerto 3000. En modo producción (NODE_ENV=production) sirve el paquete compilado dist/ para carga ultrarrápida en red local y redirige /api/* al backend PHP; si PHP no está activo, atiende las rutas automáticamente sobre SQLite WAL."),
-      bullet("3. Backend API RESTful (backend-php/)", "Escrito en PHP 8.2 nativo (index.php + router.php) en el puerto 8000 con controladores MVC por dominio, validación centralizada (Validator.php) y respuestas JSON uniformes (Response.php)."),
-      bullet("4. Persistencia Dual (MySQL + SQLite WAL)", "Usa MySQL (base de datos sgbi en XAMPP, puerto 3306) como motor principal y conmuta automáticamente a SQLite WAL (data/sgbi.db) si MySQL está detenido."),
+      h1("2. Backend (Lógica de Negocio y API RESTful)"),
+      h2("Opción escogida"),
+      p("PHP 8.2 nativo con arquitectura MVC (index.php + router.php) en el puerto 8000, acompañado de un Gateway/Respaldo autónomo en Node/Express (server.ts) en el puerto 3000."),
+      h2("Por qué se escogió y por qué no otras opciones"),
+      bullet("PHP 8.2 nativo (PDO)", "Corre directamente sobre XAMPP sin instalar dependencias pesadas ni consumir memoria extra, permitiendo control total sobre cada consulta preparada SQL y transacción."),
+      bullet("Respaldo autónomo en Express (server.ts)", "Si el servidor PHP está apagado, server.ts atiende automáticamente las mismas rutas /api/* sobre SQLite WAL para que el aplicativo nunca se caiga."),
+      bullet("Por qué no Laravel, Symfony o solo Docker", "Laravel/Symfony añaden cientos de archivos innecesarios para un mini proyecto ágil; Docker obligaba a encender contenedores manualmente en cada sesión."),
 
-      h1("3. Qué se Utilizó y Por Qué (Decisiones Tecnológicas)"),
+      h1("3. Base de Datos (Persistencia Dual)"),
+      h2("Opción escogida"),
+      p("Base de datos relacional MySQL (sgbi en XAMPP, puerto 3306 / phpMyAdmin) con conmutación automática a SQLite WAL + FTS5 (data/sgbi.db)."),
+      h2("Por qué se escogió y por qué no otras opciones"),
+      bullet("Modelo relacional normalizado", "Tablas libros, autores, libro_autor, categorias, usuarios, prestamos, reservas, salas y logs_sistema con llaves foráneas y restricciones CHECK."),
+      bullet("Conmutación automática MySQL -> SQLite WAL", "Si MySQL en XAMPP no está activo, Database.php cambia automáticamente a SQLite WAL sin perder disponibilidad."),
+      bullet("Por qué no NoSQL (MongoDB)", "La gestión bibliotecaria exige integridad referencial estricta y transacciones ACID (descontar copias, registrar mora y activar colas de reserva sin inconsistencias)."),
+
+      h1("4. Seguridad, Autenticación y Validaciones"),
+      h2("Opción escogida"),
+      p("Tokens JWT HS256 (Jwt.php), contraseñas cifradas con Bcrypt (password_hash), Control de Acceso por Roles (RBAC) y validación centralizada (Validator.php)."),
+      h2("Por qué se escogió y por qué no otras opciones"),
+      bullet("4 Roles RBAC", "ADMIN (control total), DOCENTE (evaluaciones y claves), LECTOR (catálogo, reservas y renovaciones) y Mora Demo (mateo.mora@sgbi.edu para probar bloqueos)."),
+      bullet("Validación en servidor (HTTP 422)", "Impide registros inválidos (copias_disp > copias_totales, correos inválidos, préstamos duplicados o reservas sobre libros disponibles) aunque alguien intente saltarse el frontend."),
+
+      h1("5. Diseño UI/UX, Paleta de Colores y Glassmorphism"),
+      h2("Opción escogida"),
+      p("Paleta Editorial Azul Zafiro (#2563EB / #60A5FA) con Modo Claro Papel (#F8FAFC / #0F172A) y Modo Oscuro Medianoche (#0B1120 / #F8FAFC), más efecto cristal (Glassmorphism)."),
+      h2("Qué se implementó y por qué"),
+      bullet("Panel de acceso obligatorio dividido (LoginModal.tsx)", "Al entrar sin sesión se muestra una pantalla dividida (foto institucional a la izquierda, Iniciar Sesión / Crear Cuenta a la derecha) con selector de tema y visibilidad de contraseña."),
+      bullet("Glassmorphism con respaldo @supports not", "Tarjetas, barra lateral y barra superior translúcidas con desenfoque (backdrop-filter) y degradados radiales sutiles de fondo, más respaldo sólido para navegadores antiguos."),
+      bullet("Estructura limpia y profesional", "Se eliminaron etiquetas 'IA', orbes difuminados y el fondo beige pesado; se añadieron barra superior fija en escritorio, colecciones en etiquetas compactas y botón 'Volver arriba'."),
+
+      h1("6. Rendimiento, Diseño Responsivo y Accesibilidad (WCAG 2.1 AA)"),
+      bullet("Optimización de carga", "Servidor en modo producción (NODE_ENV=production) sirviendo dist/, carga diferida de vistas (React.lazy) e imágenes (loading=\"lazy\"), y eliminación de la dependencia sin uso @google/genai."),
+      bullet("Diseño responsivo universal", "Barra lateral en escritorio, drawer y barra inferior táctil en móvil (min-h-[52px], safe-area) y control de desbordes (overflow-x-clip)."),
+      bullet("Accesibilidad WCAG 2.1 AA", "Botón flotante (AccessibilityMenu.tsx) para tamaño de texto, alto contraste y reducción de animaciones, foco visible y contraste corregido en títulos sobre imágenes."),
+
+      h1("7. Pruebas, Despliegue y Control de Versiones"),
       makeTable(
-        ["Capa", "Tecnología Elegida", "Por qué se implementó y por qué se descartó lo otro"],
+        ["Área", "Resultado / Estado", "Detalle"],
         [
-          ["Frontend", "React 19 + TypeScript + Vite 8 + Tailwind CSS v4", "Tipado estricto (tsc --noEmit), compilación rápida con chunks separados y tokens CSS claros/oscuros. Se descartó jQuery/Bootstrap por código rígido y Angular/Next.js por peso innecesario."],
-          ["Backend", "PHP 8.2 nativo (PDO + MVC) + Express Fallback", "Arranque inmediato en XAMPP sin sobrecarga de frameworks (Laravel/Symfony), control total de consultas SQL preparadas y disponibilidad 24/7 gracias al respaldo Express."],
-          ["Base de Datos", "MySQL (XAMPP) + SQLite WAL + FTS5", "Integridad referencial estricta para copias, préstamos y colas de reserva. Se descartó NoSQL (MongoDB) porque las transacciones ACID son críticas en circulación bibliotecaria."],
-          ["Seguridad", "JWT HS256 + Bcrypt + RBAC (4 roles)", "Autenticación stateless estándar y validación en servidor. Se descartó validar solo en frontend o usar sesiones simples en archivo."],
-          ["Despliegue Local", "Servidor nativo (NODE_ENV=production) + XAMPP", "Elimina la necesidad de encender contenedores Docker manualmente y acelera la carga en celulares/tablets por Wi-Fi."],
+          ["Pruebas PHP Unitarias y BD", "51/51 pasadas", "backend-php/test_sprint2.php"],
+          ["Pruebas HTTP en vivo", "12/12 pasadas", "backend-php/test_http_endpoints.php 8000"],
+          ["Pruebas Integración Negocio", "29/29 pasadas", "backend-php/test_integracion_sprint3.php 8000"],
+          ["Despliegue Local Activo", "Operativo", "Frontend :3000, PHP :8000, XAMPP phpMyAdmin :80/3306"],
+          ["Control de Versiones (Git)", "Solo rama main", "Ramas DEV y QA cerradas y eliminadas en GitHub"],
         ],
       ),
-
-      h1("4. Qué se Implementó (Módulos y Funcionalidades)"),
-      h2("4.1. Acceso Obligatorio y Control por Roles (RBAC)"),
-      bullet("Panel dividido de entrada (LoginModal.tsx)", "Al abrir el aplicativo sin sesión activa, se exige iniciar sesión o crear cuenta. Incluye fotografía institucional a la izquierda, formulario limpio a la derecha, selector de tema claro/oscuro, visibilidad de contraseña y cuentas demo (ADMIN, DOCENTE, LECTOR y Mora Demo)."),
-      bullet("Validaciones centralizadas", "Todo formulario valida formato de correo, longitud de documento, contraseñas (mínimo 6 caracteres) y reglas de negocio tanto en UI como en backend (HTTP 422)."),
-
-      h2("4.2. Catálogo, Circulación, Reservas, Salas y Administración"),
-      bullet("Catálogo y Búsqueda Semántica", "Exploración por colecciones CDU, filtro de disponibilidad, ordenamiento y búsqueda híbrida/FTS5."),
-      bullet("Préstamos, Renovaciones y Mostrador", "Registro transaccional (+8 días hábiles), devoluciones con cálculo automático de mora, bloqueo a usuarios sancionados y hasta 2 renovaciones en línea."),
-      bullet("Cola Automática de Reservas", "Permite reservar libros agotados (0 copias); al devolverse un ejemplar, la reserva pasa automáticamente a DISPONIBLE para su entrega en mostrador."),
-      bullet("Salas, Evaluaciones y Panel Admin", "Mapa físico de salas/pasillos, cuestionarios de lectura, CRUD completo de libros/autores/categorías/usuarios, exportación CSV, respaldo .db y auditoría."),
-
-      h1("5. Diseño Visual, Paleta de Colores, Glassmorphism y Accesibilidad"),
-      bullet("Paleta Editorial Azul Zafiro y Medianoche (src/index.css)", "Modo claro en papel suave (#F8FAFC) con tinta profunda (#0F172A), modo oscuro en azul medianoche (#0B1120) y acento Azul Zafiro (#2563EB / #60A5FA). Se reemplazó el beige pesado (#F3EBDD) y las etiquetas 'IA' para lograr una estética sobria y profesional."),
-      bullet("Glassmorphism con respaldo", "Tarjetas, barra lateral y barra superior con efecto vidrio esmerilado (backdrop-filter), brillo interno y regla @supports not para navegadores sin soporte."),
-      bullet("Estructura y Usabilidad", "Barra superior fija en escritorio (sección activa, botón Actualizar y rol), colecciones en etiquetas compactas, botón 'Volver arriba', diseño responsive sin desbordes y botón flotante WCAG 2.1 AA (AccessibilityMenu.tsx)."),
-
-      h1("6. Pruebas, Documentación y Cierre en GitHub"),
-      bullet("Pruebas Automatizadas (92/92 pasadas)", "51 pruebas unitarias/esquema PHP (test_sprint2.php), 12 pruebas HTTP en vivo (test_http_endpoints.php) y 29 pruebas de integración (test_integracion_sprint3.php), además de tsc --noEmit y vite build sin errores."),
-      bullet("Documentación y Sustentación", "Presentación interactiva de 14 diapositivas (public/presentacion-bibliosmart.html), Swagger UI (/api/docs), OpenAPI 3.0, Postman v2.1 y README.md."),
-      bullet("Cierre de Ramas", "Se cerraron las ramas DEV y QA en GitHub, dejando únicamente la rama main activa con el MVP funcionando."),
     ],
   }],
 });
 
 const buffer = await Packer.toBuffer(doc);
 writeFileSync("docs/biblioSmart_Informe_Completo_Todos_los_Sprints.docx", buffer);
-console.log("OK: docs/biblioSmart_Informe_Completo_Todos_los_Sprints.docx actualizado");
+console.log("OK: docs/biblioSmart_Informe_Completo_Todos_los_Sprints.docx reestructurado por areas");
