@@ -386,11 +386,11 @@ export const EvaluacionesView: React.FC<EvaluacionesViewProps> = ({
         <div className="flex items-center justify-between gap-4">
           <h2
             id="zona-contenido-heading"
-            className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-left"
+            className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white text-left"
           >
-            Contenido Didáctico Sintetizado por IA
+            Contenido Didáctico Sintetizado
           </h2>
-          <span className="text-xs font-medium text-slate-600">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Progresión guiada en bloques independientes
           </span>
         </div>

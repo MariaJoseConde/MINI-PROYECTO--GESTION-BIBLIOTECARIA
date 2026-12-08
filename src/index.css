@@ -515,7 +515,8 @@ html.dark .bg-\[\#f5f6f8\]\/80 {
 html.dark .text-\[\#333333\],
 html.dark .text-\[\#1e293b\],
 html.dark .text-\[\#0f172a\],
-html.dark .text-\[\#183B4E\] {
+html.dark .text-\[\#183B4E\],
+html.dark .text-slate-900 {
   color: #f8fafc !important;
 }
 
