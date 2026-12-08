@@ -1,6 +1,6 @@
 /**
- * Generador de Informe Completo en Word (.docx) - Todos los Sprints (Sprint 1 a Sprint 4)
- * biblioSmart - Sistema de Gestión Bibliotecaria Integral (SGBI)
+ * Generador de Informe Técnico Detallado en Word (.docx)
+ * biblioSmart - Cómo se realizó, qué se utilizó, qué se implementó y por qué
  */
 
 import {
@@ -19,7 +19,7 @@ const BORDER  = "CBD5E1";
 
 const title = (text) => new Paragraph({
   alignment: AlignmentType.CENTER,
-  spacing: { before: 220, after: 80 },
+  spacing: { before: 200, after: 80 },
   children: [new TextRun({ text, bold: true, size: 46, color: DARK, font: "Calibri" })],
 });
 
@@ -40,6 +40,12 @@ const h1 = (text) => new Paragraph({
   spacing: { before: 260, after: 100 },
   border: { bottom: { color: PRIMARY, space: 4, style: BorderStyle.SINGLE, size: 12 } },
   children: [new TextRun({ text, bold: true, size: 28, color: PRIMARY, font: "Calibri" })],
+});
+
+const h2 = (text) => new Paragraph({
+  heading: HeadingLevel.HEADING_2,
+  spacing: { before: 160, after: 60 },
+  children: [new TextRun({ text, bold: true, size: 23, color: DARK, font: "Calibri" })],
 });
 
 const p = (text) => new Paragraph({
@@ -91,49 +97,60 @@ const doc = new Document({
     properties: {
       page: { margin: { top: convertInchesToTwip(0.8), bottom: convertInchesToTwip(0.8), left: convertInchesToTwip(0.85), right: convertInchesToTwip(0.85) } },
     },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "biblioSmart · Informe Completo del Proyecto (Sprints 1–4)", size: 17, color: MUTED, font: "Calibri" })] })] }) },
-    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Sistema de Gestión Bibliotecaria Integral (SGBI) · Producto Mínimo Viable (MVP)", size: 17, color: MUTED, font: "Calibri" })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "biblioSmart · Informe Técnico Detallado del Mini Proyecto", size: 17, color: MUTED, font: "Calibri" })] })] }) },
+    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Sistema de Gestión Bibliotecaria Integral (SGBI) · Arquitectura, Implementación y Decisiones", size: 17, color: MUTED, font: "Calibri" })] })] }) },
     children: [
-      title("biblioSmart · Informe Técnico Completo"),
-      subtitle("Desarrollo Integral por Sprints (Semana 1 a Semana 4)"),
-      meta("Repositorio: MariaJoseConde/MINI-PROYECTO--GESTION-BIBLIOTECARIA"),
-      meta("Stack: React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + PHP 8.2 + Express + MySQL / SQLite WAL"),
+      title("biblioSmart · Informe Técnico Detallado"),
+      subtitle("Cómo se realizó el mini proyecto, qué se utilizó, qué se implementó y por qué"),
+      meta("Repositorio: MariaJoseConde/MINI-PROYECTO--GESTION-BIBLIOTECARIA (rama main)"),
+      meta("Aplicativo Web y Móvil · API RESTful PHP 8.2 + Express · Base de Datos Dual MySQL / SQLite WAL"),
 
-      h1("1. Resumen General del Proyecto"),
-      p("biblioSmart es un aplicativo web y móvil responsive diseñado para modernizar la gestión bibliotecaria: catálogo bibliográfico, búsqueda semántica, circulación de préstamos, cola automática de reservas, evaluaciones de lectura, mapa de salas y panel administrativo con auditoría."),
+      h1("1. Propósito del Proyecto y Problema Resuelto"),
+      p("biblioSmart nació para reemplazar los procesos manuales de una biblioteca tradicional (registros en papel o Excel, desconocimiento de copias disponibles en tiempo real, ausencia de turnos para libros agotados y falta de ubicación física en salas) por un aplicativo web y móvil centralizado, rápido y seguro."),
+
+      h1("2. Cómo se Construyó: Arquitectura Desacoplada"),
+      p("Se diseñó una arquitectura cliente-servidor en cuatro capas para garantizar que el sistema funcione tanto con XAMPP encendido como de manera autónoma sin depender de contenedores Docker:"),
+      bullet("1. Cliente SPA (src/)", "Desarrollado con React 19, TypeScript y Tailwind CSS v4. Consume exclusivamente rutas /api/* a través de src/lib/apiClient.ts con tokens JWT Bearer."),
+      bullet("2. Gateway y Respaldo Node/Express (server.ts)", "Corre en el puerto 3000. En modo producción (NODE_ENV=production) sirve el paquete compilado dist/ para carga ultrarrápida en red local y redirige /api/* al backend PHP; si PHP no está activo, atiende las rutas automáticamente sobre SQLite WAL."),
+      bullet("3. Backend API RESTful (backend-php/)", "Escrito en PHP 8.2 nativo (index.php + router.php) en el puerto 8000 con controladores MVC por dominio, validación centralizada (Validator.php) y respuestas JSON uniformes (Response.php)."),
+      bullet("4. Persistencia Dual (MySQL + SQLite WAL)", "Usa MySQL (base de datos sgbi en XAMPP, puerto 3306) como motor principal y conmuta automáticamente a SQLite WAL (data/sgbi.db) si MySQL está detenido."),
+
+      h1("3. Qué se Utilizó y Por Qué (Decisiones Tecnológicas)"),
       makeTable(
-        ["Sprint", "Enfoque Principal", "Entregable Verificado"],
+        ["Capa", "Tecnología Elegida", "Por qué se implementó y por qué se descartó lo otro"],
         [
-          ["Sprint 1", "Diseño, requerimientos y prototipo inicial", "Arquitectura base, modelo de datos y estructura SPA"],
-          ["Sprint 2", "Backend PHP 8.2, Base de Datos Dual, JWT y RBAC", "API RESTful, MySQL + SQLite WAL, 51 pruebas unitarias y OpenAPI 3.0"],
-          ["Sprint 3", "Frontend integrado, validaciones y funcionalidades", "SPA conectada a API, 29 pruebas de integración, UX/UI y accesibilidad"],
-          ["Sprint 4", "Pruebas, corrección, despliegue y sustentación", "92/92 pruebas aprobadas, servidor en producción, Word y diapositivas"],
+          ["Frontend", "React 19 + TypeScript + Vite 8 + Tailwind CSS v4", "Tipado estricto (tsc --noEmit), compilación rápida con chunks separados y tokens CSS claros/oscuros. Se descartó jQuery/Bootstrap por código rígido y Angular/Next.js por peso innecesario."],
+          ["Backend", "PHP 8.2 nativo (PDO + MVC) + Express Fallback", "Arranque inmediato en XAMPP sin sobrecarga de frameworks (Laravel/Symfony), control total de consultas SQL preparadas y disponibilidad 24/7 gracias al respaldo Express."],
+          ["Base de Datos", "MySQL (XAMPP) + SQLite WAL + FTS5", "Integridad referencial estricta para copias, préstamos y colas de reserva. Se descartó NoSQL (MongoDB) porque las transacciones ACID son críticas en circulación bibliotecaria."],
+          ["Seguridad", "JWT HS256 + Bcrypt + RBAC (4 roles)", "Autenticación stateless estándar y validación en servidor. Se descartó validar solo en frontend o usar sesiones simples en archivo."],
+          ["Despliegue Local", "Servidor nativo (NODE_ENV=production) + XAMPP", "Elimina la necesidad de encender contenedores Docker manualmente y acelera la carga en celulares/tablets por Wi-Fi."],
         ],
       ),
 
-      h1("2. Sprint 1 — Planeación, Arquitectura y Base Visual"),
-      bullet("Arquitectura desacoplada", "Separación clara entre cliente SPA (React 19 + TypeScript), gateway unificado (server.ts en puerto 3000) y backend RESTful (PHP 8.2 en puerto 8000)."),
-      bullet("Por qué se eligió esta arquitectura", "Permite que el aplicativo funcione tanto con XAMPP encendido como de forma autónoma con Express + SQLite WAL, evitando depender de contenedores Docker."),
+      h1("4. Qué se Implementó (Módulos y Funcionalidades)"),
+      h2("4.1. Acceso Obligatorio y Control por Roles (RBAC)"),
+      bullet("Panel dividido de entrada (LoginModal.tsx)", "Al abrir el aplicativo sin sesión activa, se exige iniciar sesión o crear cuenta. Incluye fotografía institucional a la izquierda, formulario limpio a la derecha, selector de tema claro/oscuro, visibilidad de contraseña y cuentas demo (ADMIN, DOCENTE, LECTOR y Mora Demo)."),
+      bullet("Validaciones centralizadas", "Todo formulario valida formato de correo, longitud de documento, contraseñas (mínimo 6 caracteres) y reglas de negocio tanto en UI como en backend (HTTP 422)."),
 
-      h1("3. Sprint 2 — Backend, Base de Datos Dual y Seguridad"),
-      bullet("Base de datos relacional dual (MySQL + SQLite WAL)", "Esquema normalizado (libros, autores, categorias, libro_autor, usuarios, prestamos, reservas, salas, logs_sistema) con conmutación automática a SQLite WAL si MySQL está detenido."),
-      bullet("Seguridad JWT HS256 + Bcrypt + RBAC", "Autenticación stateless con tokens firmados, contraseñas cifradas con password_hash y 4 perfiles de acceso (ADMIN, DOCENTE, LECTOR y Lector con Mora Demo)."),
-      bullet("Documentación API", "Especificación OpenAPI 3.0 (/api/openapi.json), Swagger UI (/api/docs) y colección Postman v2.1."),
+      h2("4.2. Catálogo, Circulación, Reservas, Salas y Administración"),
+      bullet("Catálogo y Búsqueda Semántica", "Exploración por colecciones CDU, filtro de disponibilidad, ordenamiento y búsqueda híbrida/FTS5."),
+      bullet("Préstamos, Renovaciones y Mostrador", "Registro transaccional (+8 días hábiles), devoluciones con cálculo automático de mora, bloqueo a usuarios sancionados y hasta 2 renovaciones en línea."),
+      bullet("Cola Automática de Reservas", "Permite reservar libros agotados (0 copias); al devolverse un ejemplar, la reserva pasa automáticamente a DISPONIBLE para su entrega en mostrador."),
+      bullet("Salas, Evaluaciones y Panel Admin", "Mapa físico de salas/pasillos, cuestionarios de lectura, CRUD completo de libros/autores/categorías/usuarios, exportación CSV, respaldo .db y auditoría."),
 
-      h1("4. Sprint 3 — Frontend Integrado, Validaciones y Diseño"),
-      bullet("Módulos funcionales completos", "Catálogo con búsqueda semántica/FTS5, ficha bibliográfica con reservas en cola, mostrador (préstamos +8 días hábiles, devoluciones, mora y hasta 2 renovaciones), evaluaciones, salas y panel administrador."),
-      bullet("Panel de acceso obligatorio dividido (LoginModal.tsx)", "Pantalla inicial dividida con fotografía institucional a la izquierda y formulario Iniciar Sesión / Crear Cuenta a la derecha."),
-      bullet("Paleta Editorial Azul Zafiro y Medianoche + Glassmorphism", "Modo claro (#F8FAFC / #0F172A), modo oscuro (#0B1120 / #F8FAFC), acento Azul Zafiro (#2563EB / #60A5FA), tarjetas cristal con fallback @supports not, barra superior fija y botón volver arriba."),
-      bullet("Rendimiento y WCAG 2.1 AA", "Lazy loading en rutas e imágenes, eliminación de dependencia sin uso (@google/genai), diseño responsive y botón flotante de accesibilidad (AccessibilityMenu.tsx)."),
+      h1("5. Diseño Visual, Paleta de Colores, Glassmorphism y Accesibilidad"),
+      bullet("Paleta Editorial Azul Zafiro y Medianoche (src/index.css)", "Modo claro en papel suave (#F8FAFC) con tinta profunda (#0F172A), modo oscuro en azul medianoche (#0B1120) y acento Azul Zafiro (#2563EB / #60A5FA). Se reemplazó el beige pesado (#F3EBDD) y las etiquetas 'IA' para lograr una estética sobria y profesional."),
+      bullet("Glassmorphism con respaldo", "Tarjetas, barra lateral y barra superior con efecto vidrio esmerilado (backdrop-filter), brillo interno y regla @supports not para navegadores sin soporte."),
+      bullet("Estructura y Usabilidad", "Barra superior fija en escritorio (sección activa, botón Actualizar y rol), colecciones en etiquetas compactas, botón 'Volver arriba', diseño responsive sin desbordes y botón flotante WCAG 2.1 AA (AccessibilityMenu.tsx)."),
 
-      h1("5. Sprint 4 — Pruebas, Corrección, Despliegue y Sustentación"),
-      bullet("Pruebas funcionales y de integración (92/92 pasadas)", "51/51 pruebas unitarias PHP (test_sprint2.php), 12/12 pruebas HTTP en vivo (test_http_endpoints.php) y 29/29 pruebas de integración (test_integracion_sprint3.php)."),
-      bullet("Corrección de errores", "Contraste de títulos sobre imágenes en tema claro (src/index.css y CategoriasView.tsx), activación de Apache/MySQL en XAMPP para phpMyAdmin y compilación limpia (tsc --noEmit + vite build)."),
-      bullet("Despliegue activo (MVP)", "Frontend en producción (http://localhost:3000), API PHP 8.2 (http://localhost:8000/api), phpMyAdmin (http://localhost/phpmyadmin) y presentación interactiva de 14 diapositivas (http://localhost:3000/presentacion-bibliosmart.html)."),
+      h1("6. Pruebas, Documentación y Cierre en GitHub"),
+      bullet("Pruebas Automatizadas (92/92 pasadas)", "51 pruebas unitarias/esquema PHP (test_sprint2.php), 12 pruebas HTTP en vivo (test_http_endpoints.php) y 29 pruebas de integración (test_integracion_sprint3.php), además de tsc --noEmit y vite build sin errores."),
+      bullet("Documentación y Sustentación", "Presentación interactiva de 14 diapositivas (public/presentacion-bibliosmart.html), Swagger UI (/api/docs), OpenAPI 3.0, Postman v2.1 y README.md."),
+      bullet("Cierre de Ramas", "Se cerraron las ramas DEV y QA en GitHub, dejando únicamente la rama main activa con el MVP funcionando."),
     ],
   }],
 });
 
 const buffer = await Packer.toBuffer(doc);
 writeFileSync("docs/biblioSmart_Informe_Completo_Todos_los_Sprints.docx", buffer);
-console.log("OK: docs/biblioSmart_Informe_Completo_Todos_los_Sprints.docx generado");
+console.log("OK: docs/biblioSmart_Informe_Completo_Todos_los_Sprints.docx actualizado");
