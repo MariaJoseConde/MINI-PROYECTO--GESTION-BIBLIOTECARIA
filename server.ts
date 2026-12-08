@@ -50,7 +50,7 @@ app.use('/api', async (req, res, next) => {
       },
       body: hasBody ? JSON.stringify(req.body) : undefined,
       redirect: 'manual',
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(8000),
     });
 
     res.status(phpRes.status);
