@@ -13,7 +13,7 @@ class Auth {
             ini_set('session.cookie_httponly', '1');
             ini_set('session.cookie_samesite', 'Lax');
             session_name('sgbi_session');
-            session_start();
+            @session_start();
             self::$sessionStarted = true;
         }
     }

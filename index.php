@@ -11,5 +11,7 @@
 
 declare(strict_types=1);
 
+@ini_set('display_errors', '0');
+
 // Redirigir la ejecución al enrutador central de PHP
 require_once __DIR__ . '/backend-php/router.php';
